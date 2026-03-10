@@ -1,0 +1,48 @@
+// 1. 定义后端统一返回的结果包装结构
+// T = any 意味着默认泛型参数是 any，你可以具体传入数据类型，如 Result<LoginResponse>
+export interface Result<T = any> {
+  code: number
+  message: string
+  data: T
+}
+
+// 2. 用户基本信息结构 (VO = View Object，视图对象)
+export interface UserVO {
+  id: string
+  username: string
+  email?: string  // ? 表示可选字段
+  avatarUrl?: string
+  createdAt?: string
+}
+
+// 3. 歌曲实体结构
+export interface Song {
+  id: string
+  title: string
+  artist: string
+  album?: string
+  genre?: string
+  duration: number    // 歌曲时长，单位秒或毫秒，需要与后端约定好
+  musicUrl: string    // 核心：由 Nginx 直接代理出音频的完整 URL
+  coverUrl?: string   // 封面的完整 URL
+  isFavorited?: boolean // 当前用户是否已收藏
+}
+
+// 4. 歌单实体结构
+export interface Playlist {
+  id: string
+  name: string
+  description?: string
+  coverUrl?: string
+  creatorId?: string
+  songs?: Song[]      // 歌单里包含的歌曲数组
+  songCount?: number  // 歌曲总数
+  createdAt?: string
+}
+
+// 5. 登录成功返回的数据结构
+export interface LoginResponse {
+  accessToken: string  // 后续请求要带上的 Token
+  expiresAt: number    // Token 的过期时间戳（前端依据它来判断何时发生无感刷新）
+  user: UserVO         // 登录的用户信息
+}

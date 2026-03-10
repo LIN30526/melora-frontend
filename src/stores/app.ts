@@ -8,9 +8,13 @@ export const useAppStore = defineStore('app', () => {
   // 比如可能用到的动态颜色
   const currentThemeColor = ref<string>('')
 
+  // 是否显示全局登录弹窗
+  const showLoginModal = ref(false)
+
   return {
     theme,
-    currentThemeColor
+    currentThemeColor,
+    showLoginModal
   }
 }, {
   persist: true

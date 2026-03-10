@@ -1,0 +1,24 @@
+﻿
+E:\ProgramData\code\lin\melora\frontend\src\api\auth.ts
+  35:62  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  43:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+E:\ProgramData\code\lin\melora\frontend\src\api\request.ts
+  16:74  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+E:\ProgramData\code\lin\melora\frontend\src\api\types.ts
+  3:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+E:\ProgramData\code\lin\melora\frontend\src\components\LoginModal.vue
+  6:33  error  'DialogOverlay' is defined but never used  @typescript-eslint/no-unused-vars
+
+E:\ProgramData\code\lin\melora\frontend\src\stores\player.ts
+  10:27  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  11:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  20:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+E:\ProgramData\code\lin\melora\frontend\src\stores\user.ts
+  7:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+鉁?9 problems (1 error, 8 warnings)
+

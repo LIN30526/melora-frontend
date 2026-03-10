@@ -39,6 +39,7 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-brand: var(--brand-pink);
 }
 
 :root {
@@ -61,6 +62,10 @@
   --border: oklch(0.92 0.004 286.32);
   --input: oklch(0.92 0.004 286.32);
   --ring: oklch(0.592 0.249 0.584);
+
+  /* Brand Colors */
+  --brand-pink: oklch(0.592 0.249 0.584);
+  --brand-glow: oklch(0.592 0.249 0.584 / 0.5);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -122,7 +127,6 @@
 
 /* 自定义工具类 */
 @layer utilities {
-
   /* 半透明 + 模糊背景（玻璃拟态） */
   .glass {
     @apply bg-background/60 backdrop-blur-xl;
@@ -130,6 +134,41 @@
 
   /* 玻璃拟态卡片：圆角 + 阴影 + 模糊 */
   .glass-card {
-    @apply bg-background/60 backdrop-blur-xl rounded-xl border border-border/50 shadow-lg;
+    @apply bg-background/60 backdrop-blur-xl rounded-xl border border-white/10 shadow-2xl;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  }
+
+  .text-brand {
+    @apply text-[var(--brand-pink)];
+  }
+
+  .bg-brand {
+    @apply bg-[var(--brand-pink)];
+  }
+
+  .shadow-brand {
+    box-shadow: 0 0 20px var(--brand-glow);
+  }
+
+  /* --- Global Custom Scrollbar --- */
+  /* WebKit (Chrome, Safari, Edge) */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--brand-glow);
+  }
+  /* Firefox */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
   }
 }

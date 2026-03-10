@@ -27,12 +27,6 @@ const routes: Array<RouteRecordRaw> = [
     component: () => import('../views/MyPlaylists.vue'),
     meta: { requiresAuth: true } // 需登录才能访问
   },
-  {
-    path: '/login',
-    name: 'Login',
-    component: () => import('../views/Login.vue'),
-    meta: { requiresAuth: false }
-  }
 ]
 
 const router = createRouter({
@@ -41,23 +35,20 @@ const router = createRouter({
 })
 
 // 路由守卫：检查登录状态
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   const userStore = useUserStore()
 
-  // 1. 检查该路由是否被标记为“必须登录”（比如去“我的歌单” /my/playlists）
+  // 如果目标路由需要登录，且用户未登录
   if (to.meta.requiresAuth && !userStore.accessToken) {
-    // 拦截：因为没登录（没有 token），所以强行重定向到登录页
-    // query: { redirect: to.fullPath } 是个小技巧：顺路把本来想去的页面地址带上，等登录成功后，可以直接跳回想去的页面。
-    next({ name: 'Login', query: { redirect: to.fullPath } })
-
-    // 2. 检查用户是否已经登录了，却依然试图访问“登录页” (/login)
-  } else if (to.name === 'Login' && userStore.accessToken) {
-    // 拦截：已经登录了就没必要再看登录页了，直接送回“首页”
-    next({ name: 'Home' })
-
-    // 3. 其他情况
+    // 拦截路由跳转
+    const { useAppStore } = await import('../stores/app')
+    const appStore = useAppStore()
+    appStore.showLoginModal = true
+    
+    // 中断当前导航
+    next(false)
   } else {
-    // 放行：让跳转正常进行
+    // 正常放行
     next()
   }
 })
