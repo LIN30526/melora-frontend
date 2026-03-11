@@ -192,19 +192,48 @@ const getRadialPosition = (index: number, total: number) => {
     <div class="pointer-events-none absolute inset-0 z-0 opacity-20 bg-pattern" />
     <div class="pointer-events-none absolute inset-0 z-0 opacity-[0.04] bg-noise" />
 
+    <!-- 侧边栏舞台感应区 (Sensory Stage) -->
+    <!-- 侧边栏背景渲染 (仅保留淡淡的渐变以支撑漂浮 Logo) -->
+    <div 
+      class="fixed inset-y-0 left-0 w-[300px] bg-gradient-to-r from-black/40 via-transparent to-transparent z-10 pointer-events-none transition-opacity duration-1000"
+      :class="isSidebarHovered ? 'opacity-100' : 'opacity-20'"
+    ></div>
+
+    <!-- 顶层品牌标识 (绝对定位：固定在屏幕最左上角，与 Logo 轴线平行) -->
+    <div class="fixed left-8 top-8 z-[60] pointer-events-none hidden md:flex items-center gap-4 cursor-default group transition-all duration-700 hover:scale-105 origin-left">
+      <span class="text-[46px] font-serif italic font-light tracking-tight text-white/95 leading-none bg-clip-text text-transparent bg-gradient-to-r from-brand via-white to-brand/40 bg-[length:200%_auto] animate-[gradientFlow_4s_linear_infinite] drop-shadow-[0_8px_20px_rgba(255,0,85,0.3)]">
+        Melora
+      </span>
+      <div class="w-2 h-2 rounded-full bg-brand shadow-[0_0_20px_rgba(255,0,85,1)] animate-pulse mb-[-24px]"></div>
+    </div>
+
     <!-- === 幻影径向拨盘 (Melora Radial Dial) === -->
     <aside 
-      class="fixed left-0 top-1/2 -translate-y-1/2 z-50 w-[180px] h-[360px] flex items-center justify-start pointer-events-none"
-      @mouseenter="isSidebarHovered = true"
+      class="fixed left-0 top-1/2 -translate-y-1/2 z-50 w-[240px] h-[480px] flex items-center justify-start pointer-events-none group/sidebar-container"
       @mouseleave="isSidebarHovered = false"
     >
+      <!-- 动态感应层 (Bridge Sensory Layer): 防止图标间空隙导致菜单收缩 -->
+      <div 
+        class="absolute -inset-10 rounded-r-full group-hover/sidebar-container:pointer-events-auto transition-all"
+        :class="isSidebarHovered ? 'pointer-events-auto z-0' : 'pointer-events-none'"
+        @mouseenter="isSidebarHovered = true"
+      ></div>
       <!-- 中心节点：Melora Logo (改为圆形更契合拨盘) -->
-      <div class="absolute left-6 z-20 pointer-events-auto">
-        <div class="w-[68px] h-[68px] bg-brand rounded-full flex items-center justify-center shadow-[0_0_50px_rgba(255,0,85,0.7)] border border-white/20 transition-all duration-700 hover:scale-110">
+      <div 
+        class="absolute left-6 z-20 pointer-events-auto group/logo"
+        @mouseenter="isSidebarHovered = true"
+      >
+        <!-- 引导发光外环 -->
+        <div class="absolute inset-[-6px] rounded-full border border-brand/20 animate-[ping_3s_cubic-bezier(0,0,0.2,1)_infinite] opacity-50"></div>
+        <div class="absolute inset-[-2px] rounded-full border border-brand/40 opacity-20"></div>
+
+        <div class="w-[68px] h-[68px] bg-brand rounded-full flex items-center justify-center shadow-[0_0_60px_rgba(255,0,85,0.8)] border border-white/30 transition-all duration-700 group-hover/logo:scale-110 group-hover/logo:shadow-[0_0_80px_rgba(255,0,85,0.9)] relative z-10">
           <svg width="30" height="30" viewBox="0 0 24 24" fill="white"><rect x="2" y="2" width="20" height="20" rx="4" stroke="none" /><path d="M7 16V8l5 4.5L17 8v8" stroke="black" stroke-width="2.5" fill="none" /></svg>
         </div>
-        <!-- 呼吸感氛围光晕 -->
-        <div class="absolute inset-[-100%] rounded-full bg-brand/5 blur-[80px] -z-10 animate-pulse"></div>
+        
+        <!-- 呼吸感氛围光晕 (增强) -->
+        <div class="absolute inset-[-120%] rounded-full bg-brand/10 blur-[90px] -z-10 animate-[pulse_4s_infinite] opacity-60"></div>
+        <div class="absolute inset-[-60%] rounded-full bg-brand/20 blur-[40px] -z-10 animate-pulse opacity-40"></div>
       </div>
 
       <!-- 轨道图标 -->
@@ -214,7 +243,8 @@ const getRadialPosition = (index: number, total: number) => {
         class="absolute left-10 pointer-events-auto transition-all duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)] group/item"
         :style="{ 
           transform: `translate(${getRadialPosition(index, radialItems.length).x}px, ${getRadialPosition(index, radialItems.length).y}px)`,
-          opacity: isSidebarHovered ? 1 : 0.4
+          opacity: isSidebarHovered ? 1 : 0,
+          pointerEvents: isSidebarHovered ? 'auto' : 'none'
         }"
       >
         <button
@@ -239,7 +269,8 @@ const getRadialPosition = (index: number, total: number) => {
     <main class="flex-1 min-w-0 flex flex-col relative z-10 pl-[120px] h-full">
       <!-- 顶栏：修复通知图标和搜索框 -->
       <header class="h-24 px-10 flex items-center justify-between sticky top-0 z-40 bg-gradient-to-b from-[#0E0A14] via-[#0E0A14]/90 to-[#0E0A14]/0 pointer-events-none">
-        <div class="flex-1 pointer-events-auto min-w-0 hidden md:block" />
+        <!-- 移除旧的 Header 内部品牌标识 -->
+        <div class="flex-1 pointer-events-auto min-w-0" />
 
         <div class="relative flex-1 max-w-[450px] mx-4 md:mx-0 pointer-events-auto">
           <div class="flex items-center gap-3 bg-[#16111D]/80 backdrop-blur-md border border-white/5 hover:border-white/10 focus-within:border-brand/40 focus-within:bg-white/5 transition-all duration-300 rounded-full px-5 py-2.5 group relative shadow-lg">
@@ -351,8 +382,8 @@ const getRadialPosition = (index: number, total: number) => {
         </div>
       </header>
 
-      <!-- 动态路由内容挂载点 -->
-      <div class="flex-1 overflow-x-hidden overflow-y-auto custom-scrollbar relative scroll-smooth -mt-24 pt-24 pb-48 pl-10 pr-10 md:pr-16 w-full min-w-0">
+      <!-- 动态路由内容挂载点 (微调间距，平衡极简与紧凑感) -->
+      <div class="flex-1 overflow-x-hidden overflow-y-auto custom-scrollbar relative scroll-smooth -mt-24 pt-24 pb-48 pl-20 md:pl-32 pr-10 md:pr-16 w-full min-w-0">
         <div class="max-w-[1700px] w-full mx-auto">
           <slot></slot>
         </div>
@@ -534,6 +565,17 @@ const getRadialPosition = (index: number, total: number) => {
 @keyframes fadeInDown {
   from { opacity: 0; transform: translateY(-10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+@keyframes gradientFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@keyframes slideDown {
+  0% { transform: translateY(-100%); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(500%); opacity: 0; }
 }
 .animate-\[fadeIn_0\.2s_ease-out\] {
   animation: fadeIn 0.2s ease-out;
