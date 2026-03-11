@@ -22,12 +22,13 @@ const { getColorsOnly } = useDynamicTheme()
 const emit = defineEmits(['play', 'toggleFavorite'])
 
 onMounted(() => {
-  if (props.song.coverUrl) {
+  const url = props.song.coverUrl
+  if (url) {
     // 采用随机错峰执行，避免多个卡片同时 mount 时 Canvas 运算阻塞主线程导致卡顿
     const delay = Math.random() * 400 + 100 
     setTimeout(async () => {
       try {
-        const colors = await getColorsOnly(props.song.coverUrl)
+        const colors = await getColorsOnly(url)
         // 增加颜色强度，处理 undefined 情况
         cardDominantColor.value = (colors.dominant || '').replace('0.5)', '0.6)')
         cardAccentColor.value = (colors.accent || '').replace('0.4)', '0.5)')
