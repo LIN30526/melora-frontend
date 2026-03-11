@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import { Heart, Play, Activity, Flame, TrendingUp, TrendingDown, Minus } from 'lucide-vue-next'
+import SongCard from '@/components/SongCard.vue'
+import SongCardSkeleton from '@/components/SongCardSkeleton.vue'
+import type { Song } from '@/api/types'
+import { usePlayerStore } from '@/stores/player'
 
+const playerStore = usePlayerStore()
 const currentSlide = ref(0)
+const isLoading = ref(true)
 let timer: ReturnType<typeof setInterval> | null = null
 
 // --- Data ---
@@ -48,7 +54,20 @@ const topCharts = [
   { rank: "07", title: "想见你", artist: "八三夭", trend: "same", isNew: false, cover: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=200&auto=format&fit=crop" },
 ]
 
+const recommendedSongs: Song[] = [
+  { id: '1', title: '夜曲', artist: '周杰伦', duration: 226, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=400&auto=format&fit=crop' },
+  { id: '2', title: '悬溺', artist: '葛东琪', duration: 198, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1514525253361-bee8718a300c?q=80&w=400&auto=format&fit=crop' },
+  { id: '3', title: '诀爱', artist: '詹雯婷', duration: 254, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1493225255756-d9584f8606e9?q=80&w=400&auto=format&fit=crop' },
+  { id: '4', title: '乌梅子酱', artist: '李荣浩', duration: 243, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1459749411177-042180ce673c?q=80&w=400&auto=format&fit=crop' },
+  { id: '5', title: '孤勇者', artist: '陈奕迅', duration: 256, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=400&auto=format&fit=crop' },
+]
+
 onMounted(() => {
+  // 模拟加载数据
+  setTimeout(() => {
+    isLoading.value = false
+  }, 2000)
+
   timer = setInterval(() => {
     currentSlide.value = (currentSlide.value + 1) % carouselSlides.length
   }, 6000)
@@ -57,6 +76,10 @@ onMounted(() => {
 onUnmounted(() => {
   if (timer) clearInterval(timer)
 })
+
+const handlePlaySong = (song: Song) => {
+  playerStore.play(song)
+}
 </script>
 
 <template>
@@ -166,6 +189,42 @@ onUnmounted(() => {
       </div>
     </section>
 
+    <!-- ================= 推荐单曲区块 (SongCard 演示) ================= -->
+    <section class="mb-12">
+      <div class="w-full">
+        <div class="flex items-end justify-between mb-8">
+          <h2 class="text-[20px] font-black tracking-widest uppercase text-white flex items-center gap-3">
+             <div class="w-1.5 h-6 bg-gradient-to-b from-blue-500 to-cyan-400 rounded-full"></div>
+            推荐单曲 // DAILY TRACKS
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-8 min-h-[300px]">
+          <transition-group 
+            name="fade-slide"
+            enter-active-class="transition duration-700 ease-out"
+            enter-from-class="opacity-0 translate-y-4"
+            enter-to-class="opacity-100 translate-y-0"
+            leave-active-class="transition duration-300 ease-in absolute"
+            leave-from-class="opacity-100"
+            leave-to-class="opacity-0"
+          >
+            <template v-if="isLoading">
+              <SongCardSkeleton v-for="i in 5" :key="`skeleton-${i}`" />
+            </template>
+            <template v-else>
+              <SongCard 
+                v-for="song in recommendedSongs" 
+                :key="song.id" 
+                :song="song"
+                @play="handlePlaySong" 
+              />
+            </template>
+          </transition-group>
+        </div>
+      </div>
+    </section>
+
     <!-- ================= 底部功能区块: 占满屏幕 ================= -->
     <section class="pb-12">
       <!-- 整个私荐歌单区域 -->
@@ -180,14 +239,19 @@ onUnmounted(() => {
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-8 pb-12">
           <div v-for="(playlist, i) in recommendedPlaylists" :key="i" class="group/card cursor-pointer flex flex-col gap-4">
             <!-- 卡片容器强化景深和多层投影 -->
-            <div class="aspect-[4/3] relative rounded-2xl overflow-hidden bg-black border border-white/5 group-hover/card:border-white/20 transition-all duration-500 shadow-xl group-hover/card:shadow-[0_20px_40px_rgba(0,0,0,0.8),0_0_20px_rgba(255,255,255,0.05)] group-hover/card:-translate-y-2">
-              <div class="absolute inset-0 bg-cover bg-center opacity-[0.55] mix-blend-overlay group-hover/card:scale-110 group-hover/card:opacity-[0.85] transition-all duration-700 grayscale-[30%] group-hover/card:grayscale-0" :style="{ backgroundImage: `url('${playlist.img}')` }"></div>
-              <div class="absolute inset-0 bg-gradient-to-t from-[#0E0A14] via-[#0E0A14]/40 to-transparent opacity-90 transition-opacity duration-500 group-hover/card:opacity-60"></div>
+            <div class="aspect-[4/3] relative rounded-2xl overflow-hidden bg-[#16111D] border border-white/10 group-hover/card:border-white/20 transition-all duration-500 shadow-xl group-hover/card:shadow-[0_20px_40px_rgba(0,0,0,0.8)] group-hover/card:-translate-y-2">
+              <div 
+                class="absolute inset-0 bg-cover bg-center opacity-[0.4] group-hover/card:scale-110 group-hover/card:opacity-[0.7] transition-all duration-700" 
+                :style="{ backgroundImage: `url('${playlist.img}')` }"
+              ></div>
+              <div class="absolute inset-0 bg-gradient-to-t from-[#0E0A14] via-[#0E0A14]/40 to-transparent group-hover/card:opacity-40 transition-opacity duration-500"></div>
+              
               <div class="absolute bottom-4 right-4 translate-y-6 opacity-0 group-hover/card:translate-y-0 group-hover/card:opacity-100 transition-all duration-500 ease-out">
-                <button class="w-12 h-12 bg-white rounded-full flex items-center justify-center text-black shadow-[0_0_20px_rgba(255,255,255,0.4)] hover:scale-110 hover:bg-brand hover:text-white transition-all duration-300">
+                <button class="w-12 h-12 glass-card bg-white/10 backdrop-blur-md rounded-full flex items-center justify-center text-white shadow-2xl hover:scale-110 hover:bg-brand transition-all duration-300">
                   <Play fill="currentColor" :size="20" class="ml-1" />
                 </button>
               </div>
+              
               <div class="absolute top-4 left-4 bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-md border border-white/10 group-hover/card:border-white/30 transition-colors">
                 <span class="text-[10px] font-mono font-bold text-white shadow-sm">{{ playlist.trackCount }} TRACKS</span>
               </div>

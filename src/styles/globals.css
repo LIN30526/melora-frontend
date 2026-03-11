@@ -40,6 +40,23 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-brand: var(--brand-pink);
+
+  /* Animations for fluid mesh gradient */
+  --animation-blob: blob 20s infinite alternate ease-in-out;
+  @keyframes blob {
+    0% {
+      transform: translate(0px, 0px) scale(1) rotate(0deg);
+    }
+    33% {
+      transform: translate(100px, -80px) scale(1.2) rotate(120deg);
+    }
+    66% {
+      transform: translate(-50px, 100px) scale(0.9) rotate(240deg);
+    }
+    100% {
+      transform: translate(0px, 0px) scale(1) rotate(360deg);
+    }
+  }
 }
 
 :root {
@@ -148,6 +165,14 @@
 
   .shadow-brand {
     box-shadow: 0 0 20px var(--brand-glow);
+  }
+
+  .animation-delay-2000 {
+    animation-delay: 2s;
+  }
+
+  .animation-delay-4000 {
+    animation-delay: 4s;
   }
 
   /* --- Global Custom Scrollbar --- */

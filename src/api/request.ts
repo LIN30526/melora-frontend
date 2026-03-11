@@ -17,12 +17,32 @@ let failedQueue: Array<{ resolve: (token: string) => void; reject: (err: any) =>
 
 // 3. 请求拦截器
 request.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
+  async (config: InternalAxiosRequestConfig) => {
     const userStore = useUserStore()
 
-    // 如果存在 Token，就在每次发请求前塞入 Header
+    // 1. 如果存在 Token，就在每次发请求前塞入 Header
     if (userStore.accessToken) {
       config.headers.Authorization = `Bearer ${userStore.accessToken}`
+      
+      // 2. [改进] 检测 Token 是否即将过期（提前 5 分钟刷新）
+      const bufferTime = 5 * 60 * 1000 // 5 分钟缓冲
+      const now = Date.now()
+      
+      if (userStore.tokenExpiresAt && (userStore.tokenExpiresAt - bufferTime < now) && !isRefreshing) {
+        console.log('Token nearing expiry, triggering proactive refresh...')
+        isRefreshing = true
+        try {
+          const res = await refreshToken()
+          userStore.accessToken = res.data.accessToken
+          userStore.tokenExpiresAt = res.data.expiresAt
+          config.headers.Authorization = `Bearer ${res.data.accessToken}`
+        } catch (err) {
+          console.error('Proactive refresh failed:', err)
+          // 刷新失败不中断请求，留给响应拦截器 401 统一处理
+        } finally {
+          isRefreshing = false
+        }
+      }
     }
 
     return config
