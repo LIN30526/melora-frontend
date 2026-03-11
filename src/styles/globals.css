@@ -149,10 +149,10 @@
     @apply bg-background/60 backdrop-blur-xl;
   }
 
-  /* 玻璃拟态卡片：圆角 + 阴影 + 模糊 */
+  /* 玻璃拟态卡片：更轻盈的阴影，避免暗色背景下的视觉污点 */
   .glass-card {
-    @apply bg-background/60 backdrop-blur-xl rounded-xl border border-white/10 shadow-2xl;
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    @apply bg-background/60 backdrop-blur-xl rounded-xl border border-white/10 shadow-xl;
+    box-shadow: 0 4px 24px 0 rgba(0, 0, 0, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
   }
 
   .text-brand {

@@ -185,19 +185,11 @@ const getRadialPosition = (index: number, total: number) => {
       <div class="absolute inset-0 opacity-[0.05] mix-blend-overlay pointer-events-none" style="background-image: url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E');"></div>
     </div>
 
-    <!-- 顶层遮罩：减弱遮挡感，增强沉浸度 -->
-    <div class="absolute inset-0 bg-gradient-to-tr from-[#0E0A14] via-[#0E0A14]/40 to-transparent z-0 pointer-events-none"></div>
 
-    <!-- 侧边栏 (Sidebar) 保持在内容之上 -->
+
     <div class="pointer-events-none absolute inset-0 z-0 opacity-20 bg-pattern" />
     <div class="pointer-events-none absolute inset-0 z-0 opacity-[0.04] bg-noise" />
 
-    <!-- 侧边栏舞台感应区 (Sensory Stage) -->
-    <!-- 侧边栏背景渲染 (仅保留淡淡的渐变以支撑漂浮 Logo) -->
-    <div 
-      class="fixed inset-y-0 left-0 w-[300px] bg-gradient-to-r from-black/40 via-transparent to-transparent z-10 pointer-events-none transition-opacity duration-1000"
-      :class="isSidebarHovered ? 'opacity-100' : 'opacity-20'"
-    ></div>
 
     <!-- 顶层品牌标识 (绝对定位：固定在屏幕最左上角，与 Logo 轴线平行) -->
     <div class="fixed left-8 top-8 z-[60] pointer-events-none hidden md:flex items-center gap-4 cursor-default group transition-all duration-700 hover:scale-105 origin-left">
@@ -261,8 +253,6 @@ const getRadialPosition = (index: number, total: number) => {
         </div>
       </div>
 
-      <!-- 渐变背景晕染 -->
-      <div class="absolute left-0 inset-y-0 w-[200px] bg-gradient-to-r from-[#0E0A14] via-[#0E0A14]/20 to-transparent pointer-events-none z-0"></div>
     </aside>
 
     <!-- === 主内容区 === -->

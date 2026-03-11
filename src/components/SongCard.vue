@@ -68,8 +68,8 @@ const toggleFavorite = (e: Event) => {
       class="glass-card rounded-2xl p-3 md:p-4 border border-white/5 transition-all duration-300 group-hover:border-white/40 group-hover:bg-white/5 flex flex-col gap-3"
     >
       
-      <!-- 封面区域 -->
-      <div class="relative w-full aspect-square rounded-xl overflow-hidden shadow-black/40 shadow-xl">
+      <!-- 封面区域 (降低加载时的阴影浓度，避免视觉污点) -->
+      <div class="relative w-full aspect-square rounded-xl overflow-hidden shadow-black/20 shadow-lg group-hover:shadow-black/40 group-hover:shadow-2xl transition-all duration-500">
         <img 
           :src="song.coverUrl || 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17'" 
           :alt="song.title" 

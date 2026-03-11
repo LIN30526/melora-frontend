@@ -96,7 +96,8 @@ const handlePlaySong = (song: Song) => {
         >
           <!-- 背景图蒙版 (带视差放大动画) -->
           <div class="absolute inset-0 bg-cover bg-center mix-blend-screen opacity-[0.45] group-hover:opacity-60 transform scale-100 group-hover:scale-105 transition-all duration-[4s]" :style="{ backgroundImage: `url('${slide.image}')` }"></div>
-          <div class="absolute inset-0 bg-gradient-to-r from-[#0E0A14] via-[#0E0A14]/70 to-transparent"></div>
+          <!-- 背景渐变遮罩 (改为底部半透明蒙层，确保文字可读性，不再产生左侧暗区) -->
+          <div class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0E0A14]/80 to-transparent"></div>
 
           <!-- 内容区 -->
           <div class="absolute inset-0 p-12 flex flex-col justify-center">

@@ -5,7 +5,7 @@
 <template>
   <div class="flex flex-col gap-3 group animate-pulse">
     <!-- Image Skeleton -->
-    <div class="relative w-full aspect-square rounded-2xl md:rounded-3xl bg-white/5 border border-white/5">
+    <div class="relative w-full aspect-square rounded-2xl md:rounded-3xl bg-white/5 border border-white/5 overflow-hidden">
       <!-- Shimmer effect -->
       <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full animate-[shimmer_2s_infinite]"></div>
     </div>
