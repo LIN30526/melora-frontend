@@ -65,7 +65,7 @@ const toggleFavorite = (e: Event) => {
 
     <!-- 卡片主体 (Glassmorphism) -->
     <div 
-      class="glass-card rounded-2xl p-3 md:p-4 border border-white/5 transition-all duration-300 group-hover:border-white/40 group-hover:bg-white/5 flex flex-col gap-3"
+      class="glass-card rounded-2xl p-2.5 md:p-3 transition-all duration-300 group-hover:border-foreground/20 group-hover:bg-foreground/5 flex flex-col gap-2.5"
     >
       
       <!-- 封面区域 (降低加载时的阴影浓度，避免视觉污点) -->
@@ -73,6 +73,7 @@ const toggleFavorite = (e: Event) => {
         <img 
           :src="song.coverUrl || 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17'" 
           :alt="song.title" 
+          loading="lazy"
           class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         
@@ -81,29 +82,29 @@ const toggleFavorite = (e: Event) => {
           class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center backdrop-blur-[2px]"
           @click="handlePlay"
         >
-          <button class="w-12 h-12 md:w-14 md:h-14 rounded-full bg-white/10 hover:bg-white/20 hover:scale-105 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all shadow-2xl">
-            <Play class="w-5 h-5 md:w-6 md:h-6 ml-1" fill="currentColor" />
+          <button class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-foreground/10 hover:bg-foreground/20 hover:scale-105 backdrop-blur-md border border-foreground/20 text-foreground flex items-center justify-center transition-all shadow-2xl">
+            <Play class="w-4 h-4 md:w-5 md:h-5 ml-0.5" fill="currentColor" />
           </button>
         </div>
 
         <!-- 右上角收藏按钮 -->
         <button 
           @click="toggleFavorite"
-          class="absolute top-2 right-2 p-2 rounded-full backdrop-blur-md bg-black/20 hover:bg-black/40 text-white transition-all z-10"
+          class="absolute top-2 right-2 p-1.5 rounded-full backdrop-blur-md bg-black/20 hover:bg-black/40 text-foreground transition-all z-10"
         >
           <Heart 
-            class="w-4 h-4 transition-colors" 
-            :class="isFavorite ? 'text-brand fill-brand' : 'text-white/70 hover:text-white'" 
+            class="w-3.5 h-3.5 transition-colors" 
+            :class="isFavorite ? 'text-brand fill-brand' : 'text-foreground/70 hover:text-foreground'" 
           />
         </button>
       </div>
 
       <!-- 信息区域 -->
-      <div class="flex flex-col gap-1 px-1">
-        <h3 class="text-white font-semibold text-sm md:text-base truncate" :title="song.title">
+      <div class="flex flex-col gap-0.5 px-0.5">
+        <h3 class="text-foreground font-semibold text-xs md:text-sm truncate" :title="song.title">
           {{ song.title }}
         </h3>
-        <p class="text-white/50 text-xs md:text-sm truncate">
+        <p class="text-foreground/50 text-[10px] md:text-xs truncate">
           {{ song.artist || 'Unknown Artist' }}
         </p>
       </div>

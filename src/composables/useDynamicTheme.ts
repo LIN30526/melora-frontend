@@ -28,11 +28,17 @@ const getAverageColor = (imgEl: HTMLImageElement): [number, number, number] => {
   }
 }
 
+const colorCache = new Map<string, { dominant: string; accent: string }>()
+
 export function useDynamicTheme() {
   const currentThemeColor = ref('rgba(255, 0, 85, 0.1)') // 默认品牌主题色 (暗色调)
   const currentAccentColor = ref('rgba(138, 43, 226, 0.1)') // 默认辅助色 (紫红色)
 
   const getColorsOnly = (imageUrl: string) => {
+    if (colorCache.has(imageUrl)) {
+      return Promise.resolve(colorCache.get(imageUrl)!)
+    }
+
     return new Promise<{ dominant: string; accent: string }>((resolve, reject) => {
       const img = new Image()
       img.crossOrigin = 'Anonymous'
@@ -59,7 +65,9 @@ export function useDynamicTheme() {
           const dominantRgba = `rgba(${darkDominant[0] ?? 20}, ${darkDominant[1] ?? 20}, ${darkDominant[2] ?? 20}, 0.5)`
           const accentRgba = `rgba(${darkAccent[0] ?? 20}, ${darkAccent[1] ?? 20}, ${darkAccent[2] ?? 20}, 0.4)`
 
-          resolve({ dominant: dominantRgba, accent: accentRgba })
+          const result = { dominant: dominantRgba, accent: accentRgba }
+          colorCache.set(imageUrl, result)
+          resolve(result)
         } catch (error) {
           console.error('Error extracting color:', error)
           reject(error)

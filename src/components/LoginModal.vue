@@ -162,7 +162,7 @@ function onAfterLeave(e: Element) {
             >
               Melora
             </div>
-            <h1 class="text-6xl font-bold leading-tight tracking-tight text-white mb-6">
+            <h1 class="text-6xl font-bold leading-tight tracking-tight text-foreground mb-6">
               聆听 <br />
               <span class="text-brand">每一个</span> <br />
               声音细节。
@@ -182,7 +182,7 @@ function onAfterLeave(e: Element) {
               <div class="text-[10px] uppercase tracking-widest text-brand-pink mb-1">
                 System Status
               </div>
-              <div class="text-xs font-medium text-white">Audio Engine Ready</div>
+              <div class="text-xs font-medium text-foreground">Audio Engine Ready</div>
             </div>
           </div>
 
@@ -202,7 +202,7 @@ function onAfterLeave(e: Element) {
             <Transition name="fade-slide" mode="out-in">
               <h2
                 :key="isRegistering ? 'reg' : 'login'"
-                class="text-3xl font-bold tracking-tight text-white"
+                class="text-3xl font-bold tracking-tight text-foreground"
               >
                 {{ isRegistering ? '加入 Melora' : '欢迎回来' }}
               </h2>
@@ -252,7 +252,7 @@ function onAfterLeave(e: Element) {
                   v-bind="passwordProps"
                   :type="showPassword ? 'text' : 'password'"
                   placeholder="••••••••••••"
-                  class="pl-10 pr-10 h-12 bg-[#12091a]/60 border-brand-pink/20 text-white placeholder:text-zinc-600 rounded-lg focus-visible:ring-brand focus-visible:border-brand-pink/50 disabled:opacity-50"
+                  class="pl-10 pr-10 h-12 bg-[#12091a]/60 border-brand-pink/20 text-foreground placeholder:text-zinc-600 rounded-lg focus-visible:ring-brand focus-visible:border-brand-pink/50 disabled:opacity-50"
                   :disabled="isLoading" 
                 />
                 <button
@@ -294,7 +294,7 @@ function onAfterLeave(e: Element) {
                     v-bind="confirmPasswordProps"
                     type="password"
                     placeholder="••••••••••••"
-                    class="pl-10 h-12 bg-[#12091a]/60 border-brand-pink/20 text-white placeholder:text-zinc-600 rounded-lg focus-visible:ring-brand focus-visible:border-brand-pink/50 disabled:opacity-50"
+                    class="pl-10 h-12 bg-[#12091a]/60 border-brand-pink/20 text-foreground placeholder:text-zinc-600 rounded-lg focus-visible:ring-brand focus-visible:border-brand-pink/50 disabled:opacity-50"
                     :disabled="isLoading" 
                   />
                 </div>
@@ -313,7 +313,7 @@ function onAfterLeave(e: Element) {
               <Button
                 type="submit"
                 :disabled="isLoading"
-                class="w-full h-12 text-sm font-bold tracking-widest uppercase bg-brand hover:bg-brand/90 text-white shadow-brand transition-all hover:scale-[1.02] active:scale-[0.98] rounded-full relative overflow-hidden disabled:opacity-70 disabled:pointer-events-none disabled:scale-100"
+                class="w-full h-12 text-sm font-bold tracking-widest uppercase bg-brand hover:bg-brand/90 text-primary-foreground shadow-brand transition-all hover:scale-[1.02] active:scale-[0.98] rounded-full relative overflow-hidden disabled:opacity-70 disabled:pointer-events-none disabled:scale-100"
               >
                 <Transition name="fade-slide" mode="out-in">
                   <div v-if="isLoading" key="loading" class="absolute inset-0 flex items-center justify-center">

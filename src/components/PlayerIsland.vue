@@ -1,0 +1,211 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { 
+  Play, Pause, SkipBack, SkipForward, Repeat, Shuffle, 
+  Volume2, VolumeX, ListMusic, Heart 
+} from 'lucide-vue-next'
+import { usePlayerStore } from '@/stores/player'
+import { usePlayer } from '@/composables/usePlayer'
+import { useDynamicTheme } from '@/composables/useDynamicTheme'
+import { Slider } from '@/components/ui/slider'
+import { Button } from '@/components/ui/button'
+import { Sheet, SheetTrigger } from '@/components/ui/sheet'
+import PlayQueueSheet from './PlayQueueSheet.vue'
+
+const playerStore = usePlayerStore()
+usePlayer() // 初始化音频逻辑
+const { currentThemeColor } = useDynamicTheme()
+
+const isHovered = ref(false)
+
+// 格式化时间
+const formatTime = (seconds: number) => {
+  if (!seconds) return '00:00'
+  const m = Math.floor(seconds / 60)
+  const s = Math.floor(seconds % 60)
+  return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`
+}
+
+// 进度条控制
+const progressValue = ref([0])
+watch(() => playerStore.currentTime, (time) => {
+  if (!isDraggingProgress.value) {
+    progressValue.value = [time]
+  }
+})
+
+const isDraggingProgress = ref(false)
+const handleProgressChange = (val: number[] | undefined) => {
+  const time = val?.[0]
+  if (typeof time === 'number') {
+    playerStore.seekTo(time)
+  }
+}
+
+// 音量控制
+const volumeValue = ref([playerStore.volume * 100])
+const handleVolumeChange = (val: number[] | undefined) => {
+  const vol = val?.[0]
+  if (typeof vol === 'number') {
+    playerStore.setVolume(vol / 100)
+  }
+}
+
+const isPlayQueueOpen = ref(false)
+</script>
+
+<template>
+  <div 
+    class="fixed bottom-0 left-1/2 -translate-x-1/2 w-[85%] max-w-4xl z-50 h-28 flex flex-col justify-end pb-6 pointer-events-none group/player-wrapper"
+    @mouseenter="isHovered = true"
+    @mouseleave="isHovered = false"
+  >
+    <!-- 隐形触发区域：即使播放器缩下去也能感应鼠标 -->
+    <div class="absolute inset-0 pointer-events-auto h-full w-full"></div>
+
+    <div 
+      class="w-full bg-background/85 backdrop-blur-2xl border border-foreground/5 rounded-2xl p-4 flex items-center justify-between shadow-[0_20px_40px_-5px_rgba(0,0,0,0.6)] relative transition-all duration-500 pointer-events-auto"
+      :class="isHovered ? 'translate-y-0 opacity-100' : 'translate-y-24 opacity-0'"
+    >
+      <!-- 极简背景光晕 (更柔和) -->
+      <div 
+        class="absolute inset-0 -z-10 opacity-10 blur-[40px] transition-colors duration-1000"
+        :style="{ backgroundColor: currentThemeColor }"
+      ></div>
+
+      <!-- Left: Track info (更加紧凑) -->
+      <div class="flex items-center gap-3 w-[28%] pl-1">
+        <div class="w-11 h-11 rounded-lg overflow-hidden border border-foreground/10 relative shrink-0 shadow-sm">
+          <img 
+            v-if="playerStore.currentSong?.coverUrl" 
+            :src="playerStore.currentSong.coverUrl" 
+            class="w-full h-full object-cover"
+          />
+          <div v-else class="w-full h-full bg-foreground/5 flex items-center justify-center">
+            <span class="text-foreground/20 text-xs font-serif italic">M</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col min-w-0 pr-1">
+          <h4 class="font-bold text-[13px] text-foreground truncate leading-tight">{{ playerStore.currentSong?.title || '未在播放' }}</h4>
+          <p class="text-[10px] text-foreground/40 truncate mt-0.5">{{ playerStore.currentSong?.artist || 'Melora' }}</p>
+        </div>
+        <button class="text-foreground/20 hover:text-brand transition-colors shrink-0">
+          <Heart :size="16" :fill="playerStore.currentSong?.isFavorited ? 'currentColor' : 'none'" />
+        </button>
+      </div>
+
+      <!-- Center: Controls (减小尺寸和间距) -->
+      <div class="flex flex-col items-center gap-1.5 flex-1 mx-2">
+        <div class="flex items-center justify-center gap-5">
+          <button 
+            @click="playerStore.playMode = 'random'"
+            :class="['transition-colors p-1', playerStore.playMode === 'random' ? 'text-brand' : 'text-foreground/20 hover:text-foreground']"
+          >
+            <Shuffle :size="14" />
+          </button>
+          
+          <button @click="playerStore.prevTrack" class="text-foreground/50 hover:text-foreground transition-all active:scale-95">
+            <SkipBack :size="18" fill="currentColor" />
+          </button>
+          
+          <Button
+            size="icon"
+            @click="playerStore.togglePlay"
+            class="w-11 h-11 rounded-full bg-brand hover:bg-brand/90 text-primary-foreground shadow-lg active:scale-90 transition-all shrink-0"
+          >
+            <Pause v-if="playerStore.isPlaying" fill="currentColor" :size="18" />
+            <Play v-else fill="currentColor" :size="18" class="ml-0.5" />
+          </Button>
+          
+          <button @click="playerStore.nextTrack" class="text-foreground/50 hover:text-foreground transition-all active:scale-95">
+            <SkipForward :size="18" fill="currentColor" />
+          </button>
+          
+          <button 
+            @click="playerStore.playMode = 'loop'"
+            :class="['transition-colors p-1', playerStore.playMode === 'loop' ? 'text-brand' : 'text-foreground/20 hover:text-foreground']"
+          >
+            <Repeat :size="14" />
+          </button>
+        </div>
+
+        <!-- Progress Bar (线条更细) -->
+        <div class="w-full flex items-center gap-2 px-2">
+          <span class="text-[9px] font-mono text-foreground/30 w-8 text-right">{{ formatTime(playerStore.currentTime) }}</span>
+          <Slider
+            v-model="progressValue"
+            :max="playerStore.duration || 100"
+            :step="0.1"
+            class="flex-1 cursor-pointer h-1"
+            @value-commit="handleProgressChange"
+            @pointerdown="isDraggingProgress = true"
+            @pointerup="isDraggingProgress = false"
+          />
+          <span class="text-[9px] font-mono text-foreground/30 w-8">{{ formatTime(playerStore.duration) }}</span>
+        </div>
+      </div>
+
+      <!-- Right: Volume & Extra -->
+      <div class="flex items-center justify-end gap-3 w-[28%] pr-4">
+        <div class="flex items-center gap-2 group/volume w-24">
+          <button @click="playerStore.toggleMute" class="text-foreground/30 hover:text-foreground transition-colors">
+            <VolumeX v-if="playerStore.isMuted || playerStore.volume === 0" :size="15" />
+            <Volume2 v-else :size="15" />
+          </button>
+          <Slider
+            v-model="volumeValue"
+            :max="100"
+            :step="1"
+            class="flex-1 h-1"
+            @update:model-value="handleVolumeChange"
+          />
+        </div>
+        
+        <div class="w-[1px] h-6 bg-foreground/5 mx-1"></div>
+        
+        <Sheet v-model:open="isPlayQueueOpen">
+          <SheetTrigger as-child>
+            <button 
+              class="transition-all active:scale-90 p-1 rounded-md"
+              :class="isPlayQueueOpen ? 'text-brand' : 'text-foreground/30 hover:text-foreground'"
+            >
+              <ListMusic :size="18" />
+            </button>
+          </SheetTrigger>
+          <PlayQueueSheet />
+        </Sheet>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+:deep(.relative) {
+  --slider-thumb-size: 10px;
+}
+
+/* 进度条自定义样式 - 更加克制 */
+:deep(.bg-primary) {
+  background-color: var(--brand-pink, #FF0055);
+}
+
+:deep(.bg-secondary) {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+:deep([data-slot="slider-thumb"]) {
+  width: 10px !important;
+  height: 10px !important;
+  opacity: 0;
+}
+
+.group\/player-wrapper:hover :deep([data-slot="slider-thumb"]) {
+  opacity: 1;
+}
+
+:deep(.rounded-full) {
+  transition: all 0.2s ease;
+}
+</style>
+

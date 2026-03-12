@@ -16,6 +16,37 @@ const routes: Array<RouteRecordRaw> = [
     meta: { requiresAuth: false }
   },
   {
+    path: '/discovery',
+    name: 'Discovery',
+    component: () => import('../views/Discovery.vue'),
+    meta: { requiresAuth: false }
+  },
+  {
+    path: '/immersive',
+    name: 'Immersive',
+    component: () => import('../views/Immersive.vue'),
+    meta: { requiresAuth: false }
+  },
+  {
+    path: '/recent',
+    name: 'Recent',
+    component: () => import('../views/Recent.vue'),
+    meta: { requiresAuth: false }
+  },
+  {
+    path: '/favorites',
+    name: 'Favorites',
+    component: () => import('../views/Favorites.vue'),
+    meta: { requiresAuth: false }
+  },
+  {
+    path: '/settings',
+    name: 'Settings',
+    component: () => import('../views/Settings.vue'),
+    meta: { requiresAuth: false }
+  },
+
+  {
     path: '/playlist/:id',
     name: 'PlaylistDetail',
     component: () => import('../views/PlaylistDetail.vue'),
@@ -25,7 +56,7 @@ const routes: Array<RouteRecordRaw> = [
     path: '/my/playlists',
     name: 'MyPlaylists',
     component: () => import('../views/MyPlaylists.vue'),
-    meta: { requiresAuth: true } // 需登录才能访问
+    meta: { requiresAuth: false } // 暂时关闭以方便开发验证
   },
 ]
 

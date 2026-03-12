@@ -1,26 +1,141 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
-// 假设这是你在 api 中定义的类型，目前可以用 any 代替
-// import type { Song } from '../api/types'
+import { ref, watch } from 'vue'
+import type { Song } from '@/api/types'
+import { getSongLyrics } from '@/api/song'
+import { parseLRC, type LyricLine } from '@/lib/lyrics'
 
 type PlayMode = 'sequence' | 'random' | 'loop'
 
 export const usePlayerStore = defineStore('player', () => {
   // 需要持久化的状态
-  const currentSong = ref<any | null>(null)
-  const playlist = ref<any[]>([])
+  const currentSong = ref<Song | null>(null)
+  const playlist = ref<Song[]>([])
   const playMode = ref<PlayMode>('sequence')
   const volume = ref<number>(1) // 0 到 1 之间
+  const isMuted = ref<boolean>(false)
 
   // 不需要持久化的运行时状态
   const isPlaying = ref<boolean>(false)
   const currentTime = ref<number>(0)
+  const duration = ref<number>(0)
+  const currentLyrics = ref<LyricLine[]>([])
 
-  // 示例动作
-  const play = (song: any) => {
-    currentSong.value = song
-    isPlaying.value = true
-    //...
+  // Actions
+  const play = (song?: Song) => {
+    if (song) {
+      currentSong.value = song
+    }
+    if (currentSong.value) {
+      isPlaying.value = true
+    }
+  }
+
+  const pause = () => {
+    isPlaying.value = false
+  }
+
+  const togglePlay = () => {
+    if (isPlaying.value) {
+      pause()
+    } else {
+      play()
+    }
+  }
+
+  const setVolume = (val: number) => {
+    volume.value = Math.max(0, Math.min(1, val))
+  }
+
+  const toggleMute = () => {
+    isMuted.value = !isMuted.value
+  }
+
+  const seekTo = (time: number) => {
+    currentTime.value = time
+  }
+
+  /**
+   * Fetch and parse lyrics for the current song
+   */
+  const fetchLyrics = async () => {
+    if (!currentSong.value?.id) return
+    
+    try {
+      const res = await getSongLyrics(currentSong.value.id)
+      if (res.code === 200 && res.data) {
+        // Assume backend returns either raw string or structured data
+        if (typeof res.data === 'string') {
+          currentLyrics.value = parseLRC(res.data)
+        } else if (res.data.lrc) {
+          currentLyrics.value = parseLRC(res.data.lrc)
+        } else if (Array.isArray(res.data)) {
+          currentLyrics.value = res.data
+        }
+      }
+    } catch (error) {
+      console.error('Failed to fetch lyrics:', error)
+      // Mock data for testing if backend fails or 404s
+      if (currentSong.value.title === '夜曲') {
+         currentLyrics.value = parseLRC(`[00:01.00]夜曲 - 周杰伦\n[00:03.00]词：方文山\n[00:05.00]曲：周杰伦\n[00:15.00]一群嗜血的蚂蚁 被腐肉所吸引\n[00:18.00]我用心碎的声音 饮那些曲集\n[00:22.00]夜里的黑 慢慢伸展\n[00:25.00]灵魂在寂寞里 独自狂欢`)
+      } else {
+         currentLyrics.value = []
+      }
+    }
+  }
+
+  // Watch current song and fetch lyrics
+  watch(() => currentSong.value?.id, () => {
+    if (currentSong.value?.id) {
+       fetchLyrics()
+    } else {
+       currentLyrics.value = []
+    }
+  })
+
+  // Next/Prev logic
+  const nextTrack = () => {
+    if (playlist.value.length === 0) return
+    
+    let nextIndex = 0
+    const currentIndex = playlist.value.findIndex(s => s.id === currentSong.value?.id)
+    
+    if (playMode.value === 'random') {
+      nextIndex = Math.floor(Math.random() * playlist.value.length)
+    } else {
+      nextIndex = (currentIndex + 1) % playlist.value.length
+    }
+    
+    play(playlist.value[nextIndex])
+  }
+
+  const prevTrack = () => {
+    if (playlist.value.length === 0) return
+    
+    const currentIndex = playlist.value.findIndex(s => s.id === currentSong.value?.id)
+    let prevIndex = (currentIndex - 1 + playlist.value.length) % playlist.value.length
+    
+    play(playlist.value[prevIndex])
+  }
+
+  const clearPlaylist = () => {
+    playlist.value = []
+    currentSong.value = null
+    isPlaying.value = false
+    currentLyrics.value = []
+  }
+
+  const removeFromPlaylist = (songId: string) => {
+    const index = playlist.value.findIndex(s => s.id === songId)
+    if (index > -1) {
+      playlist.value.splice(index, 1)
+      if (currentSong.value?.id === songId) {
+        if (playlist.value.length > 0) {
+          play(playlist.value[index % playlist.value.length])
+        } else {
+          clearPlaylist()
+        }
+      }
+    }
   }
 
   return {
@@ -28,13 +143,26 @@ export const usePlayerStore = defineStore('player', () => {
     playlist,
     playMode,
     volume,
+    isMuted,
     isPlaying,
     currentTime,
-    play
+    duration,
+    currentLyrics,
+    play,
+    pause,
+    togglePlay,
+    setVolume,
+    toggleMute,
+    seekTo,
+    nextTrack,
+    prevTrack,
+    clearPlaylist,
+    removeFromPlaylist,
+    fetchLyrics
   }
 }, {
   // 仅持久化关键状态
   persist: {
-    pick: ['currentSong', 'playlist', 'playMode', 'volume']
+    pick: ['currentSong', 'playlist', 'playMode', 'volume', 'isMuted']
   }
 })

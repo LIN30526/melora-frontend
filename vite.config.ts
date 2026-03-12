@@ -25,4 +25,15 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-vue': ['vue', 'vue-router', 'pinia'],
+          'vendor-ui': ['lucide-vue-next', 'reka-ui', 'vee-validate', 'zod'],
+          'vendor-audio': ['wavesurfer.js']
+        }
+      }
+    }
+  }
 })
