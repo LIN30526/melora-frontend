@@ -118,7 +118,6 @@ const handleMore = () => {
         <img :src="playlist.coverUrl" class="w-10 h-10 rounded-lg object-cover shadow-lg" />
         <div class="flex flex-col min-w-0">
           <h2 class="text-sm font-bold text-foreground truncate">{{ playlist.name }}</h2>
-          <span class="text-[10px] text-foreground/40 font-bold tracking-widest uppercase">Playlist</span>
         </div>
       </div>
       
@@ -137,8 +136,7 @@ const handleMore = () => {
         @click="goBack"
         class="mb-6 flex items-center gap-2 text-foreground/30 hover:text-foreground transition-colors group"
       >
-        <ChevronLeft class="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-        <span class="text-[10px] font-black uppercase tracking-[0.3em]">Back</span>
+         <ChevronLeft class="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
       </button>
 
       <!-- Clean Header -->

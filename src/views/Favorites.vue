@@ -74,13 +74,11 @@ const formatDuration = (seconds: number) => {
       <!-- Premium Header Section -->
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 animate-in fade-in slide-in-from-top-4 duration-1000">
         <div class="space-y-4">
-          <div class="flex items-center gap-2 text-brand font-mono text-[9px] tracking-[0.4em] uppercase">
-            <Sparkles :size="12" />
-            <span>Personal Sanctuary</span>
+          <div class="flex items-center gap-2 text-brand">
           </div>
           <div class="space-y-1">
             <h1 class="text-3xl md:text-5xl font-bold tracking-tight text-foreground font-sans">
-              我的收藏 <span class="text-foreground/40 font-serif italic text-2xl md:text-3xl ml-2">Favorites</span>
+              我的收藏
             </h1>
             <p class="text-foreground/50 font-serif italic text-sm max-w-md">
               每一次心动，在这里都是永恒的旋律。
@@ -103,13 +101,13 @@ const formatDuration = (seconds: number) => {
       <!-- Stats Bar -->
       <div class="flex items-center gap-8 py-4 border-y border-foreground/5 animate-in fade-in duration-1000 delay-200">
         <div class="space-y-0.5">
-          <p class="text-[9px] uppercase tracking-widest text-foreground/40 font-bold">Total Songs / 曲目</p>
-          <p class="text-xl font-bold font-mono">{{ songs.length }}</p>
+          <p class="text-xl font-bold font-mono">{{ songs.length }} <span class="text-xs font-sans text-foreground/40 font-medium ml-1">首</span></p>
         </div>
         <div class="w-px h-6 bg-foreground/5"></div>
         <div class="space-y-0.5">
-          <p class="text-[9px] uppercase tracking-widest text-foreground/40 font-bold">Duration / 时长</p>
-          <p class="text-xl font-bold font-mono">14:52</p>
+          <p class="text-xl font-bold font-mono">
+            <span class="text-xs font-sans text-foreground/40 font-medium mr-2">听歌时长</span>14:52
+          </p>
         </div>
       </div>
 

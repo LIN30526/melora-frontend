@@ -80,12 +80,8 @@ const sections: any[] = [
   <div class="px-6 py-6 md:px-10 md:py-10 max-w-4xl mx-auto space-y-10 animate-in fade-in duration-1000">
     <!-- Header -->
     <div class="space-y-2 border-b border-foreground/5 pb-8">
-      <div class="flex items-center gap-2 text-brand/80 font-mono text-[9px] tracking-[0.3em] uppercase">
-        <Monitor :size="12" />
-        <span>System Preferences</span>
-      </div>
       <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-foreground flex items-center gap-3 font-sans">
-        设置 <span class="text-foreground/10 font-serif italic text-xl">Settings</span>
+        设置
       </h1>
     </div>
 
@@ -124,7 +120,7 @@ const sections: any[] = [
       <!-- Sections (Flat List) -->
       <div class="space-y-10">
         <section v-for="section in sections" :key="section.title" class="space-y-4">
-          <h3 class="text-[10px] font-bold text-foreground/10 uppercase tracking-[0.2em] flex items-center gap-3 px-2">
+          <h3 class="text-[10px] font-bold text-foreground/10 flex items-center gap-3 px-2">
              <component :is="section.icon" :size="12" class="text-brand/50" />
              {{ section.title }}
              <div class="h-px flex-1 bg-foreground/[0.03]"></div>
@@ -187,7 +183,6 @@ const sections: any[] = [
          <button class="w-full flex items-center justify-center gap-2 p-4 rounded-2xl bg-red-500/5 border border-red-500/10 text-red-500/40 hover:text-red-500 hover:bg-red-500/10 transition-all text-sm font-bold">
            登出账号 (Melora_Felix_01)
          </button>
-         <p class="text-[9px] text-foreground/5 uppercase tracking-[0.3em] text-center">Melora Music Engine - v1.0.4-build</p>
       </div>
     </div>
 

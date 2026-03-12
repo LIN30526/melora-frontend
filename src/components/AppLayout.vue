@@ -252,13 +252,13 @@ const getRadialPosition = (index: number, total: number) => {
         <button
           @click="item.action ? item.action() : (item.path && navigateTo(item.path))"
           class="w-[52px] h-[52px] rounded-full bg-background/60 backdrop-blur-xl border border-foreground/10 flex items-center justify-center transition-all duration-300 hover:bg-brand hover:scale-125 hover:shadow-[0_0_35px_rgba(255,0,85,0.6)] overflow-hidden relative"
-          :class="item.path && (route.path === item.path || (item.path !== '/' && route.path.startsWith(item.path))) ? 'bg-brand shadow-[0_0_25px_rgba(255,0,85,0.5)] border-transparent text-primary-foreground' : 'text-foreground/40 hover:text-foreground'"
+          :class="item.path && (route.path === item.path || (item.path !== '/' && route.path.startsWith(item.path))) ? 'bg-brand shadow-[0_0_25px_rgba(255,0,85,0.5)] border-transparent text-primary-foreground' : 'text-foreground/70 hover:text-foreground'"
         >
           <component :is="item.icon" :size="22" />
         </button>
         
         <!-- 悬浮标签 (增加间距防止与大圆球重叠) -->
-        <div class="absolute left-full ml-8 top-1/2 -translate-y-1/2 opacity-0 group-hover/item:opacity-100 px-3 py-1 bg-black/80 backdrop-blur-md rounded-lg text-[12px] font-bold text-foreground whitespace-nowrap transition-all pointer-events-none tracking-widest border border-foreground/5 shadow-xl">
+        <div class="absolute left-full ml-8 top-1/2 -translate-y-1/2 opacity-0 group-hover/item:opacity-100 px-3 py-1 bg-foreground text-background backdrop-blur-md rounded-lg text-[12px] font-bold whitespace-nowrap transition-all pointer-events-none tracking-widest border border-foreground/5 shadow-xl">
           {{ item.label }}
         </div>
       </div>
@@ -290,8 +290,10 @@ const getRadialPosition = (index: number, total: number) => {
         class="fixed left-0 top-0 bottom-0 w-[280px] bg-background border-r border-border z-[120] p-8 flex flex-col md:hidden"
       >
         <div class="flex items-center justify-between mb-12">
-           <span class="text-2xl font-serif italic text-brand">Melora</span>
-           <button @click="isMobileMenuOpen = false" class="p-2 text-foreground/40"><X :size="20" /></button>
+          <h1 class="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            发现
+          </h1>
+          <button @click="isMobileMenuOpen = false" class="p-2 text-foreground/40"><X :size="20" /></button>
         </div>
         
         <nav class="flex-1 space-y-6">
@@ -300,7 +302,7 @@ const getRadialPosition = (index: number, total: number) => {
             :key="item.path"
             @click="navigateTo(item.path); isMobileMenuOpen = false"
             class="flex items-center gap-4 w-full p-4 rounded-2xl transition-all"
-            :class="route.path === item.path ? 'bg-brand text-primary-foreground shadow-lg' : 'text-foreground/40 hover:bg-foreground/5 hover:text-foreground'"
+            :class="route.path === item.path ? 'bg-brand text-primary-foreground shadow-lg' : 'text-foreground/70 hover:bg-foreground/5 hover:text-foreground'"
           >
             <component :is="item.icon" :size="20" />
             <span class="font-bold tracking-widest text-sm uppercase">{{ item.label }}</span>
@@ -308,7 +310,6 @@ const getRadialPosition = (index: number, total: number) => {
         </nav>
 
         <div class="pt-8 border-t border-foreground/5">
-          <p class="text-[10px] text-foreground/30 uppercase tracking-widest text-center">Version 1.0.4 Pre-Alpha</p>
         </div>
       </aside>
     </transition>
@@ -373,11 +374,7 @@ const getRadialPosition = (index: number, total: number) => {
           </div>
           
           <!-- 搜索历史下拉框 (已根据用户反馈恢复：现在仅在输入框有内容或获得焦点时显示) -->
-          <div v-if="isHeaderDropdownOpen && (headerSearchQuery || searchHistory.length > 0)" class="absolute top-[calc(100%+8px)] left-0 right-0 bg-card/98 backdrop-blur-2xl border border-foreground/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.2)] p-4 z-50 animate-[fadeInDown_0.2s_ease-out]">
-             <div class="flex items-center gap-2 mb-3 px-1">
-               <Clock class="w-3 h-3 text-foreground/30" />
-               <span class="text-[10px] font-mono tracking-widest uppercase text-foreground/40">Recent / 搜索历史</span>
-             </div>
+          <div v-if="isHeaderDropdownOpen && (headerSearchQuery || searchHistory.length > 0)" class="absolute top-[calc(100%+8px)] left-0 right-0 bg-card/98 backdrop-blur-2xl border border-foreground/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.2)] p-2 z-50 animate-[fadeInDown_0.2s_ease-out]">
              <div class="flex flex-col gap-1">
                <div v-if="searchHistory.length === 0" class="py-4 text-center text-foreground/30 text-[12px]">暂无搜索记录</div>
                <div
@@ -488,8 +485,8 @@ const getRadialPosition = (index: number, total: number) => {
 
     <!-- === 极简 AI 搜索/生成终端 === -->
     <div v-if="isSearchOpen" class="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <div class="absolute inset-0 bg-[#05030A]/95 backdrop-blur-3xl animate-[fadeIn_0.2s_ease-out]" @click="!isGenerating && (isSearchOpen = false)">
-        <div class="pointer-events-none absolute inset-0 z-0 opacity-10 bg-grid-pattern" />
+      <div class="absolute inset-0 bg-background/95 backdrop-blur-3xl animate-[fadeIn_0.2s_ease-out]" @click="!isGenerating && (isSearchOpen = false)">
+        <div class="pointer-events-none absolute inset-0 z-0 opacity-10 bg-grid-pattern dark:opacity-10 opacity-5" />
       </div>
 
       <div class="relative w-full max-w-3xl h-[85vh] flex flex-col items-center z-10 animate-[fadeInDown_0.3s_ease-out]">
@@ -499,17 +496,13 @@ const getRadialPosition = (index: number, total: number) => {
         </button>
 
         <!-- 顶栏 Header -->
-        <div class="flex flex-col items-center mb-10 mt-8">
-          <div class="flex items-center gap-2 text-brand mb-3">
-            <Sparkles :size="20" />
-            <span class="font-mono tracking-[0.3em] text-[10px] font-bold uppercase">Melora AI Engine / 氛围挖掘机</span>
-          </div>
-        </div>
+         <div class="flex flex-col items-center mb-10 mt-8">
+         </div>
 
         <!-- 核心搜索/输入框 -->
         <div class="w-full relative mb-12 group">
           <div class="absolute -inset-1 bg-gradient-to-r from-brand/30 to-[#8A2BE2]/30 rounded-[2rem] blur opacity-0 group-focus-within:opacity-100 transition duration-500"></div>
-          <div class="relative bg-[#120C1A] border border-foreground/10 rounded-[2rem] flex items-center px-6 py-4 shadow-2xl">
+          <div class="relative bg-card border border-foreground/10 rounded-[2rem] flex items-center px-6 py-4 shadow-2xl">
             <Search class="text-foreground/40 w-6 h-6 mr-4 shrink-0" :size="24" />
             <input
               ref="searchInputRef"
@@ -548,7 +541,6 @@ const getRadialPosition = (index: number, total: number) => {
         <div class="w-full flex-1 overflow-y-auto custom-scrollbar pr-2 flex flex-col gap-10">
           <!-- 推荐探索 -->
           <div class="w-full">
-            <h3 class="text-[11px] font-mono tracking-widest uppercase text-foreground/40 mb-4 px-2 border-b border-foreground/5 pb-2">Explore / 推荐探索</h3>
             <div class="grid grid-cols-2 gap-3">
               <button
                 v-for="(item, idx) in recommendedSearches"
@@ -559,14 +551,13 @@ const getRadialPosition = (index: number, total: number) => {
                 <div class="w-10 h-10 rounded-lg bg-black/50 flex items-center justify-center text-foreground/50 group-hover:text-brand transition-colors shrink-0">
                   <component :is="item.icon" :size="20" />
                 </div>
-                <span class="text-sm font-medium text-foreground/80 group-hover:text-foreground">{{ item.title }}</span>
+                <span class="text-sm font-medium text-foreground/90 group-hover:text-foreground">{{ item.title }}</span>
               </button>
             </div>
           </div>
 
           <!-- 搜索/生成历史 -->
           <div class="w-full">
-            <h3 class="text-[11px] font-mono tracking-widest uppercase text-foreground/40 mb-4 px-2 border-b border-foreground/5 pb-2">Recent / 搜索历史</h3>
             <div class="flex flex-col gap-2">
               <div
                 v-for="(prompt, idx) in searchHistory"

@@ -93,12 +93,8 @@ const handleLeave = () => {
 
       <!-- Welcome Header -->
       <div class="space-y-2 animate-in fade-in slide-in-from-top-4 duration-1000">
-        <div class="flex items-center gap-2 text-brand/80 font-mono text-[9px] tracking-[0.3em] uppercase">
-          <Sparkles :size="12" />
-          <span>Curated For You</span>
-        </div>
         <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-foreground flex items-center gap-3 font-sans">
-          发现 <span class="text-foreground/40 font-serif italic text-xl">Discovery</span>
+          发现
         </h1>
       </div>
 
@@ -161,15 +157,15 @@ const handleLeave = () => {
             </div>
 
             <!-- Tags -->
-            <div class="absolute top-4 left-4 flex gap-2">
-              <span 
-                v-for="tag in item.tags" 
-                :key="tag"
-                class="px-3 py-1 bg-black/40 backdrop-blur-md rounded-full text-[10px] uppercase tracking-widest text-white border border-white/20"
-              >
-                {{ tag }}
-              </span>
-            </div>
+             <div class="absolute top-4 left-4 flex gap-2">
+               <span 
+                 v-for="tag in item.tags" 
+                 :key="tag"
+                 class="px-3 py-1 bg-black/40 backdrop-blur-md rounded-full text-[10px] text-white border border-white/20"
+               >
+                 {{ tag }}
+               </span>
+             </div>
           </div>
 
           <!-- Info -->
@@ -189,11 +185,10 @@ const handleLeave = () => {
       <div class="space-y-8 pt-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-500">
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-bold flex items-center gap-2 font-sans">
-            <Compass :size="18" class="text-brand" />
-            新曲直击 <span class="text-foreground/40 font-serif italic lowercase tracking-tight">New Arrivals</span>
+            新曲直击
           </h2>
-          <button class="text-[10px] text-foreground/50 hover:text-brand transition-colors flex items-center gap-1 group uppercase tracking-widest font-bold">
-            View All <ChevronRight :size="12" class="group-hover:translate-x-1 transition-transform" />
+          <button class="text-foreground/50 hover:text-brand transition-colors flex items-center gap-1 group">
+            <ChevronRight :size="12" class="group-hover:translate-x-1 transition-transform" />
           </button>
         </div>
 
@@ -210,10 +205,10 @@ const handleLeave = () => {
                 <Play :size="16" fill="white" />
               </div>
             </div>
-            <div class="flex-1 min-w-0">
-              <p class="font-bold text-base truncate group-hover:text-brand transition-colors">午后的一场雨</p>
-              <p class="text-xs text-foreground/60 uppercase tracking-widest mt-0.5">Lofi / Chill</p>
-            </div>
+             <div class="flex-1 min-w-0">
+               <p class="font-bold text-base truncate group-hover:text-brand transition-colors">午后的一场雨</p>
+               <p class="text-xs text-foreground/60 mt-0.5">Lofi / Chill</p>
+             </div>
             <button class="opacity-0 group-hover:opacity-100 p-2 text-foreground/50 hover:text-foreground transition-opacity">
               <MoreHorizontal :size="18" />
             </button>

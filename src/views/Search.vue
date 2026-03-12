@@ -131,13 +131,6 @@ watch(() => route.query.q, (newQ) => {
             <div v-if="activeTab === tab.id" class="absolute bottom-0 left-0 right-0 h-0.5 bg-brand animate-in fade-in zoom-in-y-0 duration-300"></div>
           </button>
         </div>
-        <div class="text-[11px] text-foreground/20 font-medium tracking-tight flex items-center gap-4 pb-4">
-          <span>找到1001首歌曲</span>
-          <div class="flex items-center gap-2">
-            <span class="hover:text-brand cursor-pointer transition-colors">满意</span>
-            <span class="hover:text-brand cursor-pointer transition-colors">不满意</span>
-          </div>
-        </div>
       </div>
 
       <!-- Action Buttons -->
@@ -167,11 +160,8 @@ watch(() => route.query.q, (newQ) => {
 
       <!-- Welcome / Suggestions Area -->
       <div v-if="results.length === 0 && !isSearching && !searchQuery" class="flex flex-col items-center text-center gap-8 py-[10vh]">
-        <div class="w-20 h-20 rounded-3xl bg-brand/10 border border-brand/20 flex items-center justify-center shadow-[0_0_50px_rgba(255,0,85,0.2)]">
-          <Sparkles class="w-10 h-10 text-brand" />
-        </div>
         <div class="space-y-3">
-          <h1 class="text-4xl font-serif italic text-foreground/90">探索与发现 <span class="text-foreground/10 not-italic text-2xl ml-2 tracking-widest font-sans">Discovery</span></h1>
+          <h1 class="text-4xl font-serif italic text-foreground/90">探索与发现</h1>
           <p class="text-foreground/40 max-w-md text-sm leading-relaxed tracking-wide font-sans font-medium">
             使用顶部搜索框或唤出 AI 助手来开始您的音乐之旅。
           </p>
@@ -197,12 +187,6 @@ watch(() => route.query.q, (newQ) => {
 
     <div v-else-if="results.length > 0" class="w-full flex flex-col pt-4">
       <!-- Table Header -->
-      <div class="grid grid-cols-[2.5fr_1fr_1.5fr_120px] gap-6 px-4 py-3 text-[11px] font-bold text-foreground/20 uppercase tracking-widest border-b border-foreground/5 mb-2">
-        <div>歌名 / 歌手</div>
-        <div class="text-center"></div> <!-- Heart Column -->
-        <div>专辑</div>
-        <div class="text-right pr-4">时长</div>
-      </div>
 
       <div class="flex flex-col gap-0.5">
         <div 
@@ -226,7 +210,7 @@ watch(() => route.query.q, (newQ) => {
                   <span v-if="song.isHq" class="text-[8px] px-1 py-0.5 rounded-sm bg-brand/10 text-brand/60 border border-foreground/10 font-bold">臻品母带</span>
                 </div>
               </div>
-              <span class="text-[12px] text-foreground/40 truncate mt-0.5 font-serif italic">{{ song.artist }}</span>
+               <span class="text-[12px] text-foreground/40 truncate mt-0.5">{{ song.artist }}</span>
 
             </div>
           </div>

@@ -128,14 +128,12 @@ const handlePlayPlaylist = (playlist: Playlist) => {
     <!-- Header -->
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 animate-in fade-in slide-in-from-top-4 duration-1000">
       <div class="space-y-4">
-        <div class="flex items-center gap-2 text-brand/80 font-mono text-[9px] tracking-[0.3em] uppercase">
-          <ListMusic :size="12" />
-          <span>Archive & Collections</span>
+        <div class="flex items-center gap-2 text-brand/80">
         </div>
         <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-foreground flex items-center gap-3 font-sans">
-          我的歌单 <span class="text-foreground/20 font-serif italic text-xl">Collections</span>
+          我的歌单
         </h1>
-        <p class="text-foreground/40 text-sm font-serif italic">管理你的私人音乐收藏与 AI 氛围空间</p>
+        <p class="text-foreground/40 text-sm">管理你的私人音乐收藏与 AI 氛围空间</p>
       </div>
     </div>
 
@@ -159,10 +157,9 @@ const handlePlayPlaylist = (playlist: Playlist) => {
           <button 
             class="group relative aspect-square rounded-2xl border-2 border-dashed border-foreground/10 hover:border-brand/30 hover:bg-brand/5 transition-all duration-500 flex flex-col items-center justify-center gap-3 animate-in zoom-in-95"
           >
-            <div class="w-10 h-10 rounded-full bg-foreground/5 flex items-center justify-center group-hover:scale-110 group-hover:bg-brand group-hover:text-primary-foreground transition-all">
-              <Plus :size="20" />
-            </div>
-            <span class="text-[11px] font-bold uppercase tracking-widest text-foreground/30 group-hover:text-brand transition-colors text-center px-4">Create New</span>
+             <div class="w-10 h-10 rounded-full bg-foreground/5 flex items-center justify-center group-hover:scale-110 group-hover:bg-brand group-hover:text-primary-foreground transition-all">
+               <Plus :size="20" />
+             </div>
           </button>
         </DialogTrigger>
         <DialogContent class="sm:max-w-[480px] glass-card border-foreground/10 text-foreground bg-background/60 backdrop-blur-3xl overflow-hidden">
@@ -170,8 +167,10 @@ const handlePlayPlaylist = (playlist: Playlist) => {
           
           <DialogHeader>
             <DialogTitle class="text-xl font-bold font-sans text-foreground">创建新歌单</DialogTitle>
-            <DialogDescription class="text-foreground/40 font-serif italic text-xs">
-              定义你的音乐领域，或让 Melora AI 为你提供灵感。
+            <DialogDescription>
+            <p class="text-foreground/50 text-sm max-w-md">
+              每一次心动，在这里都是永恒的旋律。
+            </p>
             </DialogDescription>
           </DialogHeader>
           
@@ -206,17 +205,9 @@ const handlePlayPlaylist = (playlist: Playlist) => {
               </div>
               
               <div class="grid gap-2">
-                <div class="flex items-center justify-between">
-                  <Label for="description" class="text-xs font-medium text-foreground/70">描述</Label>
-                  <button 
-                    @click="generateAIDescription"
-                    :disabled="isGeneratingDescription || !newPlaylist.name"
-                    class="flex items-center gap-1.5 text-[9px] font-bold text-brand hover:text-brand/80 disabled:opacity-30 disabled:cursor-not-allowed transition-all uppercase tracking-widest"
-                  >
-                    <Wand2 :size="12" :class="{ 'animate-pulse': isGeneratingDescription }" />
-                    AI 生成
-                  </button>
-                </div>
+                   <div class="flex items-center justify-between">
+                     <Label for="description" class="text-xs font-medium text-foreground/70">描述</Label>
+                   </div>
                 <textarea 
                   id="description" 
                   v-model="newPlaylist.description"

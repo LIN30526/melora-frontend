@@ -171,8 +171,7 @@ const handlePlayChartTrack = (track: any) => {
 
           <div class="flex justify-between items-center mb-4 px-2 relative z-10">
             <h3 class="text-[12px] font-bold tracking-widest text-brand uppercase flex items-center gap-2 group-hover/charts:text-brand transition-colors">
-              <span class="w-1.5 h-1.5 bg-brand rounded-full animate-pulse shadow-[0_0_8px_var(--brand-pink)]"></span>
-              巅峰榜单 <span class="text-foreground/40 font-serif italic lowercase tracking-tight ml-1">Charts</span>
+              巅峰榜单
             </h3>
 
 
@@ -227,7 +226,7 @@ const handlePlayChartTrack = (track: any) => {
         <div class="flex items-end justify-between mb-8">
           <h2 class="text-[20px] font-black tracking-widest uppercase text-foreground flex items-center gap-3">
              <div class="w-1.5 h-6 bg-gradient-to-b from-blue-500 to-cyan-400 rounded-full"></div>
-            推荐单曲 <span class="text-foreground/40 font-serif italic lowercase tracking-tight ml-2">Daily Tracks</span>
+            推荐单曲
           </h2>
         </div>
 
@@ -264,7 +263,7 @@ const handlePlayChartTrack = (track: any) => {
         <div class="flex items-end justify-between mb-8">
           <h2 class="text-[20px] font-black tracking-widest uppercase text-foreground flex items-center gap-3">
              <div class="w-1.5 h-6 bg-gradient-to-b from-[var(--brand-pink)] to-purple-600 rounded-full"></div>
-            私荐歌单 <span class="text-foreground/40 font-serif italic lowercase tracking-tight ml-2">For You</span>
+            私荐歌单
           </h2>
         </div>
 

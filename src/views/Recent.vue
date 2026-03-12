@@ -51,14 +51,12 @@ const handlePlay = (item: any) => {
   <div class="px-6 py-6 md:px-10 md:py-10 space-y-8 animate-in fade-in duration-1000">
 
     <!-- Header -->
-    <div class="flex items-end justify-between border-b border-foreground/5 pb-6">
+    <div class="flex items-end justify-between pb-6">
       <div class="space-y-2">
-        <div class="flex items-center gap-2 text-brand/80 font-mono text-[9px] tracking-[0.3em] uppercase">
-          <History :size="12" />
-          <span>Playback History</span>
+        <div class="flex items-center gap-2 text-brand/80">
         </div>
         <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-foreground flex items-center gap-3 font-sans">
-          历史记录 <span class="text-foreground/40 font-serif italic text-xl">Recent</span>
+          历史记录
         </h1>
       </div>
 
@@ -87,7 +85,7 @@ const handlePlay = (item: any) => {
         class="space-y-6 animate-in fade-in slide-in-from-bottom-6 duration-700"
         :style="{ animationDelay: `${gIndex * 150}ms` }"
       >
-        <h2 class="text-[11px] font-bold text-foreground/60 uppercase tracking-[0.2em] flex items-center gap-3">
+        <h2 class="text-[11px] font-bold text-foreground/60 flex items-center gap-3">
           {{ group.label }}
           <div class="h-px flex-1 bg-foreground/10"></div>
         </h2>
@@ -117,7 +115,7 @@ const handlePlay = (item: any) => {
               <h3 class="font-bold text-sm truncate group-hover:text-brand transition-colors font-sans text-foreground">
                 {{ item.title }}
               </h3>
-              <p class="text-xs text-foreground/70 font-serif italic mt-0.5">{{ item.artist }}</p>
+              <p class="text-xs text-foreground/70 mt-0.5">{{ item.artist }}</p>
             </div>
 
 
@@ -154,9 +152,6 @@ const handlePlay = (item: any) => {
       </div>
       
       <!-- List Footer -->
-      <div class="text-center pt-8 opacity-20 hover:opacity-100 transition-opacity cursor-default">
-          <p class="text-[10px] uppercase tracking-[0.4em] font-medium">End of History / 到底记录了</p>
-      </div>
     </div>
   </div>
 </template>
