@@ -16,14 +16,35 @@ import {
 
 const appStore = useAppStore()
 
+const isEditing = ref(false)
+const nickname = ref('Felix')
+const email = ref('felix@melora.io')
+const avatarUrl = ref('https://api.dicebear.com/7.x/avataaars/svg?seed=Felix')
+const fileInput = ref<HTMLInputElement | null>(null)
+
+const triggerAvatarUpload = () => {
+  fileInput.value?.click()
+}
+
+const handleAvatarChange = (event: Event) => {
+  const target = event.target as HTMLInputElement
+  if (target.files && target.files[0]) {
+    const file = target.files[0]
+    avatarUrl.value = URL.createObjectURL(file)
+  }
+}
+
+const toggleEdit = () => {
+  isEditing.value = !isEditing.value
+}
+
 const sections: any[] = [
   {
     title: '个人资料',
     icon: User,
     items: [
-      { label: '用户 ID', value: 'Melora_Felix_01' },
-      { label: '昵称', value: 'Felix' },
-      { label: '电子邮箱', value: 'felix@melora.io' },
+      { id: 'nickname', label: '昵称', value: nickname },
+      { id: 'email', label: '电子邮箱', value: email },
     ]
   },
   {
@@ -50,16 +71,6 @@ const sections: any[] = [
           { label: 'Sunset Orange (日落橘)', value: 'orange' }
         ]
       },
-      { label: '语言', value: '简体中文', type: 'text' },
-      { label: '音质倾向', value: 'Master (臻品母带)', type: 'text' },
-    ]
-  },
-  {
-    title: '隐私与安全',
-    icon: Shield,
-    items: [
-      { label: '账号公开性', value: '仅好友可见' },
-      { label: '两步验证', value: '未开启' },
     ]
   }
 ]
@@ -83,20 +94,30 @@ const sections: any[] = [
     <div class="space-y-12 pb-32">
       <!-- Profile Summary (Compact) -->
       <div class="flex items-center gap-6 p-6 rounded-3xl bg-foreground/[0.02] border border-foreground/5 group">
-        <div class="relative w-16 h-16">
+        <div class="relative w-16 h-16 cursor-pointer" @click="triggerAvatarUpload">
           <div class="w-full h-full rounded-full overflow-hidden border border-brand/30 p-0.5">
-             <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" class="w-full h-full object-cover rounded-full" />
+             <img :src="avatarUrl" class="w-full h-full object-cover rounded-full" />
           </div>
           <button class="absolute -bottom-1 -right-1 p-1.5 bg-brand text-primary-foreground rounded-full shadow-lg hover:scale-110 transition-transform">
             <Camera :size="10" />
           </button>
+          <input 
+            type="file" 
+            ref="fileInput" 
+            class="hidden" 
+            accept="image/*" 
+            @change="handleAvatarChange"
+          />
         </div>
         <div class="flex-1">
-          <h2 class="text-lg font-bold group-hover:text-brand transition-colors font-sans">Felix</h2>
-          <p class="text-[10px] text-foreground/20 uppercase tracking-[0.1em] italic">Standard Premium Member</p>
+          <h2 class="text-lg font-bold group-hover:text-brand transition-colors font-sans">{{ nickname }}</h2>
         </div>
-        <button class="px-4 py-2 rounded-xl bg-foreground/5 hover:bg-foreground/10 text-[11px] font-bold transition-all border border-foreground/5">
-          编辑资料
+        <button 
+          @click="toggleEdit"
+          class="px-4 py-2 rounded-xl text-[11px] font-bold transition-all border"
+          :class="isEditing ? 'bg-brand text-primary-foreground border-brand' : 'bg-foreground/5 hover:bg-foreground/10 border-foreground/5'"
+        >
+          {{ isEditing ? '保存' : '编辑资料' }}
         </button>
       </div>
 
@@ -143,9 +164,18 @@ const sections: any[] = [
                 </Select>
               </div>
 
-              <div v-else class="flex items-center gap-3 text-sm font-bold pointer-events-none">
-                <span class="text-foreground/60 group-hover:text-brand transition-colors font-mono tracking-tight">{{ item.value }}</span>
-                <ChevronRight :size="14" class="text-foreground/5 group-hover:text-foreground transition-all transform group-hover:translate-x-1" />
+              <div v-else class="flex items-center gap-3 text-sm font-bold">
+                <template v-if="isEditing && (item.id === 'nickname' || item.id === 'email')">
+                  <input 
+                    v-model="item.value.value" 
+                    type="text" 
+                    class="bg-foreground/5 border-none rounded-lg px-3 py-1 text-right text-brand focus:ring-1 focus:ring-brand outline-none w-48"
+                  />
+                </template>
+                <template v-else>
+                  <span class="text-foreground/60 group-hover:text-brand transition-colors font-mono tracking-tight">{{ item.value }}</span>
+                  <ChevronRight :size="14" class="text-foreground/5 group-hover:text-foreground transition-all transform group-hover:translate-x-1" />
+                </template>
               </div>
             </div>
           </div>
