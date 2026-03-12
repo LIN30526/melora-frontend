@@ -149,7 +149,7 @@ const handlePlayPlaylist = (playlist: Playlist) => {
       enter-from-class="opacity-0 translate-y-8 scale-95"
       enter-to-class="opacity-100 translate-y-0 scale-100"
       move-class="transition-all duration-500"
-      class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-6 gap-y-10"
+      class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 md:gap-x-6 gap-y-8 md:gap-y-10"
     >
       <!-- Create Placeholder Card -->
       <Dialog key="placeholder" v-model:open="isCreateDialogOpen">

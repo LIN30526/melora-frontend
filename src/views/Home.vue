@@ -113,9 +113,9 @@ const handlePlayChartTrack = (track: any) => {
 <template>
   <div class="h-full">
     <!-- ================= 顶部区块 ================= -->
-    <section class="flex gap-6 lg:gap-8 mb-12 h-[340px] xl:h-[420px]">
+    <section class="flex flex-col lg:flex-row gap-6 lg:gap-8 mb-12 h-auto lg:h-[340px] xl:h-[420px]">
       <!-- 左侧：音乐/专辑轮播图 (Carousel) - 弹性伸缩 -->
-      <div class="flex-1 min-w-[300px] relative h-full rounded-[2rem] overflow-hidden group shadow-[0_20px_40px_rgba(0,0,0,0.6)] bg-foreground/5 transition-shadow duration-500 hover:shadow-[0_20px_60px_rgba(255,0,85,0.15)]">
+      <div class="flex-1 min-w-full lg:min-w-[300px] relative h-[300px] lg:h-full rounded-[2rem] overflow-hidden group shadow-[0_20px_40px_rgba(0,0,0,0.6)] bg-foreground/5 transition-shadow duration-500 hover:shadow-[0_20px_60px_rgba(255,0,85,0.15)]">
         <div
           v-for="(slide, index) in carouselSlides"
           :key="index"
@@ -133,8 +133,8 @@ const handlePlayChartTrack = (track: any) => {
               <span class="text-[11px] font-bold tracking-[0.2em] text-brand uppercase">{{ slide.tag }}</span>
             </div>
             
-            <h1 class="text-[56px] md:text-[72px] font-black tracking-tighter leading-[1.1] text-foreground mb-4 w-4/5 drop-shadow-2xl font-sans">{{ slide.title }}</h1>
-            <p class="text-[14px] text-foreground/70 max-w-md leading-relaxed font-sans font-light mb-10 group-hover:text-foreground/90 transition-colors">{{ slide.description }}</p>
+            <h1 class="text-4xl md:text-[56px] lg:text-[72px] font-black tracking-tighter leading-[1.1] text-foreground mb-4 w-4/5 drop-shadow-2xl font-sans">{{ slide.title }}</h1>
+            <p class="text-[13px] md:text-[14px] text-foreground/70 max-w-md leading-relaxed font-sans font-light mb-6 md:mb-10 group-hover:text-foreground/90 transition-colors">{{ slide.description }}</p>
 
 
             <div class="flex gap-4 items-center pointer-events-auto">
@@ -163,7 +163,7 @@ const handlePlayChartTrack = (track: any) => {
       </div>
 
       <!-- 右侧：巅峰榜单 (作为队列样式展示) - 弹性自适应边栏 -->
-      <div class="w-[300px] xl:w-[380px] shrink-0 h-full flex flex-col gap-6">
+      <div class="w-full lg:w-[300px] xl:w-[380px] shrink-0 h-[400px] lg:h-full flex flex-col gap-6">
         
         <div class="h-full rounded-[2rem] bg-background/60 backdrop-blur-2xl border border-foreground/5 p-5 flex flex-col relative shadow-xl hover:shadow-[0_10px_30px_rgba(0,0,0,0.5)] transition-shadow duration-300 group/charts">
           <!-- 背景光晕：增加一点质感 -->
@@ -230,7 +230,7 @@ const handlePlayChartTrack = (track: any) => {
           </h2>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-8 min-h-[300px]">
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-8 min-h-[300px]">
           <transition-group 
             name="fade-slide"
             enter-active-class="transition duration-700 ease-out"
@@ -267,7 +267,7 @@ const handlePlayChartTrack = (track: any) => {
           </h2>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-8 pb-12">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6 md:gap-8 pb-12">
           <div v-for="(playlist, i) in recommendedPlaylists" :key="i" class="group/card cursor-pointer flex flex-col gap-4">
             <!-- 卡片容器强化景深和多层投影 -->
             <div class="aspect-[4/3] relative rounded-2xl overflow-hidden bg-[#16111D] border border-foreground/10 group-hover/card:border-foreground/20 transition-all duration-500 shadow-xl group-hover/card:shadow-[0_20px_40px_rgba(0,0,0,0.8)] group-hover/card:-translate-y-2">

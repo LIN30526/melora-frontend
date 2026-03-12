@@ -318,7 +318,7 @@ const getRadialPosition = (index: number, total: number) => {
     <!-- === 主内容区 === -->
     <main 
       class="flex-1 min-w-0 flex flex-col relative z-10 h-full transition-all duration-500"
-      :class="$route.path.startsWith('/immersive') ? 'pl-0' : 'pl-[120px]'"
+      :class="$route.path.startsWith('/immersive') ? 'pl-0' : 'md:pl-[120px] pl-0'"
     >
       <!-- 顶栏：隐藏在沉浸模式下 -->
       <header 

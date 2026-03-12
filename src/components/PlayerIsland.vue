@@ -56,7 +56,7 @@ const isPlayQueueOpen = ref(false)
 
 <template>
   <div 
-    class="fixed bottom-0 left-1/2 -translate-x-1/2 w-[85%] max-w-4xl z-50 h-28 flex flex-col justify-end pb-6 pointer-events-none group/player-wrapper"
+    class="fixed bottom-0 left-1/2 -translate-x-1/2 w-[94%] md:w-[85%] max-w-4xl z-50 h-28 flex flex-col justify-end pb-4 md:pb-6 pointer-events-none group/player-wrapper"
     @mouseenter="isHovered = true"
     @mouseleave="isHovered = false"
   >
@@ -65,7 +65,7 @@ const isPlayQueueOpen = ref(false)
 
     <div 
       class="w-full bg-background/85 backdrop-blur-2xl border border-foreground/5 rounded-2xl p-4 flex items-center justify-between shadow-[0_20px_40px_-5px_rgba(0,0,0,0.6)] relative transition-all duration-500 pointer-events-auto"
-      :class="isHovered ? 'translate-y-0 opacity-100' : 'translate-y-24 opacity-0'"
+      :class="isHovered ? 'translate-y-0 opacity-100' : 'md:translate-y-24 md:opacity-0 translate-y-0 opacity-100'"
     >
       <!-- 极简背景光晕 (更柔和) -->
       <div 
@@ -73,8 +73,8 @@ const isPlayQueueOpen = ref(false)
         :style="{ backgroundColor: currentThemeColor }"
       ></div>
 
-      <!-- Left: Track info (更加紧凑) -->
-      <div class="flex items-center gap-3 w-[28%] pl-1">
+      <!-- Left: Track info -->
+      <div class="flex items-center gap-2 md:gap-3 w-auto flex-1 md:w-[28%] pl-1">
         <div class="w-11 h-11 rounded-lg overflow-hidden border border-foreground/10 relative shrink-0 shadow-sm">
           <img 
             v-if="playerStore.currentSong?.coverUrl" 
@@ -90,17 +90,17 @@ const isPlayQueueOpen = ref(false)
           <h4 class="font-bold text-[13px] text-foreground truncate leading-tight">{{ playerStore.currentSong?.title || '未在播放' }}</h4>
           <p class="text-[10px] text-foreground/40 truncate mt-0.5">{{ playerStore.currentSong?.artist || 'Melora' }}</p>
         </div>
-        <button class="text-foreground/20 hover:text-brand transition-colors shrink-0">
+        <button class="hidden sm:block text-foreground/20 hover:text-brand transition-colors shrink-0">
           <Heart :size="16" :fill="playerStore.currentSong?.isFavorited ? 'currentColor' : 'none'" />
         </button>
       </div>
 
       <!-- Center: Controls (减小尺寸和间距) -->
-      <div class="flex flex-col items-center gap-1.5 flex-1 mx-2">
-        <div class="flex items-center justify-center gap-5">
+      <div class="flex flex-col items-center gap-1.5 w-auto md:flex-1 mx-2">
+        <div class="flex items-center justify-center gap-3 md:gap-5">
           <button 
             @click="playerStore.playMode = 'random'"
-            :class="['transition-colors p-1', playerStore.playMode === 'random' ? 'text-brand' : 'text-foreground/20 hover:text-foreground']"
+            :class="['transition-colors p-1 hidden sm:block', playerStore.playMode === 'random' ? 'text-brand' : 'text-foreground/20 hover:text-foreground']"
           >
             <Shuffle :size="14" />
           </button>
@@ -124,14 +124,14 @@ const isPlayQueueOpen = ref(false)
           
           <button 
             @click="playerStore.playMode = 'loop'"
-            :class="['transition-colors p-1', playerStore.playMode === 'loop' ? 'text-brand' : 'text-foreground/20 hover:text-foreground']"
+            :class="['transition-colors p-1 hidden sm:block', playerStore.playMode === 'loop' ? 'text-brand' : 'text-foreground/20 hover:text-foreground']"
           >
             <Repeat :size="14" />
           </button>
         </div>
 
-        <!-- Progress Bar (线条更细) -->
-        <div class="w-full flex items-center gap-2 px-2">
+        <!-- Progress Bar -->
+        <div class="w-full hidden md:flex items-center gap-2 px-2">
           <span class="text-[9px] font-mono text-foreground/30 w-8 text-right">{{ formatTime(playerStore.currentTime) }}</span>
           <Slider
             v-model="progressValue"
@@ -147,8 +147,8 @@ const isPlayQueueOpen = ref(false)
       </div>
 
       <!-- Right: Volume & Extra -->
-      <div class="flex items-center justify-end gap-3 w-[28%] pr-4">
-        <div class="flex items-center gap-2 group/volume w-24">
+      <div class="flex items-center justify-end gap-3 w-auto md:w-[28%] pr-2 md:pr-4">
+        <div class="hidden md:flex items-center gap-2 group/volume w-24">
           <button @click="playerStore.toggleMute" class="text-foreground/30 hover:text-foreground transition-colors">
             <VolumeX v-if="playerStore.isMuted || playerStore.volume === 0" :size="15" />
             <Volume2 v-else :size="15" />
@@ -162,7 +162,7 @@ const isPlayQueueOpen = ref(false)
           />
         </div>
         
-        <div class="w-[1px] h-6 bg-foreground/5 mx-1"></div>
+        <div class="hidden md:block w-[1px] h-6 bg-foreground/5 mx-1"></div>
         
         <Sheet v-model:open="isPlayQueueOpen">
           <SheetTrigger as-child>
