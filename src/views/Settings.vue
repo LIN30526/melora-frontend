@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { 
-  User, Shield, Bell, Monitor, Globe, 
-  HelpCircle, Info, ChevronRight, Camera, Check
+  User, Monitor, 
+  ChevronRight, Camera
 } from 'lucide-vue-next'
 import { useAppStore } from '@/stores/app'
 import {

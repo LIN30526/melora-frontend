@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { 
-  History, Clock, Play, Heart, MoreHorizontal, 
-  Trash2, Share2, ListMusic, ChevronRight
+  Clock, Play, Heart, MoreHorizontal, 
+  Trash2, Share2, ListMusic
 } from 'lucide-vue-next'
 import { usePlayerStore } from '@/stores/player'
 

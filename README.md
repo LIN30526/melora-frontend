@@ -1,48 +1,79 @@
-# frontend
+# Melora Frontend
 
-This template should help get you started developing with Vue 3 in Vite.
+Melora 是一个现代化的沉浸式流媒体音乐播放器，专为高保真音频体验而设计。
 
-## Recommended IDE Setup
+## ✨ 特性
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- 🎵 **沉浸式播放体验**：基于 Web Audio API 的实时频谱可视化
+- 🎨 **动态主题**：根据专辑封面自动提取并应用的主题色系统
+- 🔐 **安全认证**：完整的 JWT 认证流程，支持无感 Token 刷新
+- 📱 **响应式设计**：完美适配桌面端与移动端
+- ⚡ **高性能架构**：基于 Vue 3 + Vite + Pinia 构建
 
-## Recommended Browser Setup
+## 🛠️ 技术栈
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+- **框架**: Vue 3 (Composition API)
+- **构建工具**: Vite
+- **状态管理**: Pinia (持久化存储)
+- **样式**: Tailwind CSS + Reka UI (Headless 组件)
+- **图标**: Lucide Vue Next
+- **API 客户端**: Axios (拦截器封装)
 
-## Type Support for `.vue` Imports in TS
+## 🚀 快速开始
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+### 前置要求
 
-## Customize configuration
+- Node.js >= 18
+- pnpm >= 8
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+### 安装依赖
 
-## Project Setup
-
-```sh
-npm install
+```bash
+pnpm install
 ```
 
-### Compile and Hot-Reload for Development
+### 启动开发服务器
 
-```sh
-npm run dev
+```bash
+pnpm dev
 ```
 
-### Type-Check, Compile and Minify for Production
+### 构建生产版本
 
-```sh
-npm run build
+```bash
+pnpm build
 ```
 
-### Lint with [ESLint](https://eslint.org/)
+### 代码检查
 
-```sh
-npm run lint
+```bash
+pnpm lint
 ```
+
+## 📂 项目结构
+
+```
+src/
+├── api/            # API 接口定义与类型
+├── assets/         # 静态资源
+├── components/     # 通用组件
+│   └── ui/         # 基础 UI 组件库
+├── composables/    # 组合式函数 (Hooks)
+├── lib/            # 工具函数与辅助类
+├── router/         # 路由配置
+├── stores/         # Pinia 状态管理
+├── styles/         # 全局样式
+└── views/          # 页面视图
+```
+
+## 📝 环境变量
+
+复制 `.env.example`（如果存在）到 `.env` 并配置以下变量：
+
+```env
+VITE_API_BASE_URL=http://localhost:8080/api/v1
+```
+
+## 📄 License
+
+MIT

@@ -112,7 +112,7 @@ export const usePlayerStore = defineStore('player', () => {
     if (playlist.value.length === 0) return
     
     const currentIndex = playlist.value.findIndex(s => s.id === currentSong.value?.id)
-    let prevIndex = (currentIndex - 1 + playlist.value.length) % playlist.value.length
+    const prevIndex = (currentIndex - 1 + playlist.value.length) % playlist.value.length
     
     play(playlist.value[prevIndex])
   }

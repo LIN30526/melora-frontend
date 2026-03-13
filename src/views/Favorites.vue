@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { 
-  Heart, Play, Trash2, MoreHorizontal, Sparkles, 
-  Music2, Clock, ListMusic, Share2
+  Heart, Play, MoreHorizontal, 
+  ListMusic
 } from 'lucide-vue-next'
 import { usePlayerStore } from '@/stores/player'
 import { useFavoritesStore } from '@/stores/favorites'

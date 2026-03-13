@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { 
-  Search as SearchIcon, Sparkles, Wind, SlidersHorizontal, ArrowRight, Music2, 
-  AlertCircle, Play, Heart, Download, Plus, MoreHorizontal, Clock3 
+  Wind, SlidersHorizontal, ArrowRight, 
+  AlertCircle, Play, Heart, Download, Plus, MoreHorizontal 
 } from 'lucide-vue-next'
 import FilterTray from '@/components/FilterTray.vue'
 import { useAppStore } from '@/stores/app'
@@ -69,10 +69,6 @@ const performSearch = async (query: string) => {
   if (route.query.q !== query) {
     router.replace({ path: '/search', query: { q: query } })
   }
-}
-
-const handleInputSearch = () => {
-  performSearch(searchQuery.value)
 }
 
 const vibeBubbles = [
@@ -190,7 +186,7 @@ watch(() => route.query.q, (newQ) => {
 
       <div class="flex flex-col gap-0.5">
         <div 
-          v-for="(song, index) in results" 
+          v-for="song in results" 
           :key="song.id"
           class="group grid grid-cols-[2.5fr_1fr_1.5fr_120px] gap-6 items-center px-4 py-3 rounded-xl hover:bg-foreground/[0.03] transition-colors duration-150 cursor-default transform-gpu"
         >

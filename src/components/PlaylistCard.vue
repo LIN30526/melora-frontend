@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Play, ListMusic } from 'lucide-vue-next'
+import { Play } from 'lucide-vue-next'
 import { ref, onMounted, computed } from 'vue'
 import { useDynamicTheme } from '@/composables/useDynamicTheme'
 import type { Playlist } from '@/api/types'

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, watch, computed, nextTick } from 'vue'
+import { ref, watch, nextTick, computed } from 'vue'
+import { X, Music2 } from 'lucide-vue-next'
 import { usePlayerStore } from '@/stores/player'
 
 const playerStore = usePlayerStore()

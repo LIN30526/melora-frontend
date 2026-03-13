@@ -1,4 +1,4 @@
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref } from 'vue'
 
 let audioCtx: AudioContext | null = null
 let analyser: AnalyserNode | null = null
@@ -10,7 +10,7 @@ export function useAudioVisualizer() {
 
   const initVisualizer = () => {
     // 获取之前的全局单例 Audio
-    const audio = (window as any)._melora_audio as HTMLAudioElement
+    const audio = window._melora_audio
     if (!audio) return
 
     try {

@@ -22,7 +22,7 @@ const getAverageColor = (imgEl: HTMLImageElement): [number, number, number] => {
       count++
     }
     return [Math.floor(r / count), Math.floor(g / count), Math.floor(b / count)]
-  } catch (e) {
+  } catch {
     // Fallback if cross-origin canvas read fails
     return [20, 20, 20]
   }

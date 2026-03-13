@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { 
-  Compass, Music2, Headphones, Radio, Sparkles, 
-  Play, Heart, MoreHorizontal, ChevronRight
+  Play, MoreHorizontal, ChevronRight
 } from 'lucide-vue-next'
 import { usePlayerStore } from '@/stores/player'
 import { useDynamicTheme } from '@/composables/useDynamicTheme'

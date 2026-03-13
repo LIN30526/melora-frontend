@@ -5,10 +5,10 @@ export function usePlayer() {
   const playerStore = usePlayerStore()
   
   // Use a global singleton audio object to ensure persistence across UI refreshes
-  if (!(window as any)._melora_audio) {
-    (window as any)._melora_audio = new Audio()
+  if (!window._melora_audio) {
+    window._melora_audio = new Audio()
   }
-  const audio = (window as any)._melora_audio as HTMLAudioElement
+  const audio = window._melora_audio
 
 
   // 初始化 Audio 实例
@@ -80,7 +80,7 @@ export function usePlayer() {
       if (audio && Math.abs(audio.currentTime - time) > 1.5) {
         audio.currentTime = time
       }
-    } catch (e) {
+    } catch {
       // Ignored: audio might not be ready
     }
   })

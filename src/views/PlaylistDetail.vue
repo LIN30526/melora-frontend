@@ -2,8 +2,8 @@
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { 
-  Play, Heart, MoreHorizontal, Plus, Clock3, Shuffle, 
-  ChevronLeft, Share2, Download, ListMusic
+  Play, Heart, MoreHorizontal, 
+  ChevronLeft, Share2
 } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { usePlayerStore } from '@/stores/player'

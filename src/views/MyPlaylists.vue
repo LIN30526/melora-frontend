@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { Plus, Wand2, ListMusic, Upload } from 'lucide-vue-next'
+import { Plus, Upload } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import PlaylistCard from '@/components/PlaylistCard.vue'
 import { Button } from '@/components/ui/button'
@@ -21,7 +21,6 @@ import type { Playlist, Song } from '@/api/types'
 const router = useRouter()
 const playerStore = usePlayerStore()
 const isCreateDialogOpen = ref(false)
-const isGeneratingDescription = ref(false)
 const isLoading = ref(true)
 const fileInput = ref<HTMLInputElement | null>(null)
 
@@ -74,21 +73,6 @@ const handleCreatePlaylist = () => {
   isCreateDialogOpen.value = false
   // 重置表单
   newPlaylist.value = { name: '', description: '', coverUrl: '' }
-}
-
-const generateAIDescription = () => {
-  if (!newPlaylist.value.name) return
-  isGeneratingDescription.value = true
-  
-  setTimeout(() => {
-    const inspirations = [
-      `这是一份关于 ${newPlaylist.value.name} 的沉浸式音乐旅程，融合了情感与律动。`,
-      `专为喜爱 ${newPlaylist.value.name} 的你打造，音符间流淌着无尽的想象力。`,
-      `让 ${newPlaylist.value.name} 带你穿越时空，在旋律中寻找共鸣。`
-    ]
-    newPlaylist.value.description = inspirations[Math.floor(Math.random() * inspirations.length)] || ''
-    isGeneratingDescription.value = false
-  }, 1500)
 }
 
 const triggerFileUpload = () => {

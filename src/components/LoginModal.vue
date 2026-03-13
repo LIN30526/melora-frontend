@@ -10,14 +10,25 @@ import { Label } from '@/components/ui/label'
 import { Headphones, Eye, EyeOff, Lock, AtSign, Loader2 } from 'lucide-vue-next'
 import { login, register } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
+import { useAppStore } from '@/stores/app'
+import { useRouter, useRoute } from 'vue-router'
 
-const isOpen = ref(false)
+const userStore = useUserStore()
+const appStore = useAppStore()
+const router = useRouter()
+const route = useRoute()
+
+// 使用 store 的状态控制弹窗显示
+const isOpen = computed({
+  get: () => appStore.showLoginModal,
+  set: (val) => appStore.showLoginModal = val
+})
+
 const isRegistering = ref(false)
 const showPassword = ref(false)
 
 const isLoading = ref(false)
 const globalError = ref('')
-const userStore = useUserStore()
 
 const loginSchema = zod.object({
   email: zod.string().email('Invalid email format'),
@@ -58,7 +69,7 @@ const onSubmit = handleSubmit(async (values) => {
         password: savedPassword,
         username: defaultUsername
       })
-      
+
       if (regRes && regRes.code !== 200) {
         globalError.value = regRes.message || '注册失败'
         return
@@ -74,8 +85,8 @@ const onSubmit = handleSubmit(async (values) => {
 
     // 2. 核心登录逻辑
     const loginRes = await login({
-      email: values.email!,     
-      password: values.password! 
+      email: values.email!,
+      password: values.password!
     })
 
     // 3. 登录成功后的其余逻辑...
@@ -83,9 +94,14 @@ const onSubmit = handleSubmit(async (values) => {
       userStore.accessToken = loginRes.data.accessToken
       userStore.tokenExpiresAt = loginRes.data.expiresAt
       userStore.userInfo = loginRes.data.user
-      
+
       isOpen.value = false
       globalError.value = ''
+
+      // 检查是否有重定向目标
+      if (route.query.redirect) {
+        router.push(route.query.redirect as string)
+      }
     } else {
       globalError.value = loginRes?.message || '登录异常'
     }
@@ -149,17 +165,14 @@ function onAfterLeave(e: Element) {
   <Dialog v-model:open="isOpen">
     <DialogContent
       class="p-0 overflow-hidden border-none glass-card bg-[#1a1225]/95 text-zinc-100 max-w-[920px] sm:max-w-[920px] md:max-w-[920px]"
-      :show-close-button="false"
-    >
+      :show-close-button="false">
       <div class="flex w-full h-[660px]">
         <!-- Left Pane: Branding -->
         <div
-          class="relative flex-col justify-between hidden w-1/2 p-10 bg-gradient-to-br from-[#2a1a35] to-[#0d0812] md:flex"
-        >
+          class="relative flex-col justify-between hidden w-1/2 p-10 bg-gradient-to-br from-[#2a1a35] to-[#0d0812] md:flex">
           <div class="z-10">
             <div
-              class="px-2 py-1 mb-10 text-[10px] tracking-[0.2em] border border-brand-pink/40 text-brand-pink w-fit rounded-sm uppercase"
-            >
+              class="px-2 py-1 mb-10 text-[10px] tracking-[0.2em] border border-brand-pink/40 text-brand-pink w-fit rounded-sm uppercase">
               Melora
             </div>
             <h1 class="text-6xl font-bold leading-tight tracking-tight text-foreground mb-6">
@@ -174,8 +187,7 @@ function onAfterLeave(e: Element) {
 
           <div class="z-10 flex items-center gap-4">
             <div
-              class="flex items-center justify-center w-12 h-12 rounded-lg bg-[#1a1225] border border-brand-pink/25 shadow-brand"
-            >
+              class="flex items-center justify-center w-12 h-12 rounded-lg bg-[#1a1225] border border-brand-pink/25 shadow-brand">
               <Headphones class="w-6 h-6 text-brand" />
             </div>
             <div>
@@ -188,22 +200,15 @@ function onAfterLeave(e: Element) {
 
           <!-- Background Decoration -->
           <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none opacity-20">
-            <div
-              class="absolute -bottom-20 -left-20 w-80 h-80 bg-brand rounded-full blur-[100px]"
-            />
+            <div class="absolute -bottom-20 -left-20 w-80 h-80 bg-brand rounded-full blur-[100px]" />
           </div>
         </div>
 
         <!-- Right Pane: Form -->
-        <div
-          class="flex flex-col w-full px-10 pt-12 pb-10 bg-[#1e1428]/60 md:w-1/2 backdrop-blur-sm relative"
-        >
+        <div class="flex flex-col w-full px-10 pt-12 pb-10 bg-[#1e1428]/60 md:w-1/2 backdrop-blur-sm relative">
           <div class="mb-6 text-center md:text-left">
             <Transition name="fade-slide" mode="out-in">
-              <h2
-                :key="isRegistering ? 'reg' : 'login'"
-                class="text-3xl font-bold tracking-tight text-foreground"
-              >
+              <h2 :key="isRegistering ? 'reg' : 'login'" class="text-3xl font-bold tracking-tight text-foreground">
                 {{ isRegistering ? '加入 Melora' : '欢迎回来' }}
               </h2>
             </Transition>
@@ -214,52 +219,28 @@ function onAfterLeave(e: Element) {
 
           <form @submit="onSubmit" class="space-y-4 pb-4">
             <div class="space-y-2">
-              <Label
-                for="email"
-                class="text-[10px] uppercase tracking-[0.2em] text-brand-pink font-bold"
-                >电子邮件</Label
-              >
+              <Label for="email" class="text-[10px] uppercase tracking-[0.2em] text-brand-pink font-bold">电子邮件</Label>
               <div class="relative group">
                 <AtSign
-                  class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 group-focus-within:text-brand transition-colors"
-                />
-                <Input
-                  id="email"
-                  v-model="email"
-                  v-bind="emailProps"
-                  type="email"
-                  placeholder="your@email.com"
+                  class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 group-focus-within:text-brand transition-colors" />
+                <Input id="email" v-model="email" v-bind="emailProps" type="email" placeholder="your@email.com"
                   class="pl-10 h-12 bg-[#12091a]/60 border-brand-pink/20 text-zinc-200 placeholder:text-zinc-600 rounded-lg focus-visible:ring-brand focus-visible:border-brand-pink/50 disabled:opacity-50"
-                  :disabled="isLoading"
-                  />
+                  :disabled="isLoading" />
               </div>
               <span v-if="errors.email" class="text-[10px] text-brand">{{ errors.email }}</span>
             </div>
 
             <div class="space-y-2">
-              <Label
-                for="password"
-                class="text-[10px] uppercase tracking-[0.2em] text-brand-pink font-bold"
-                >密码</Label
-              >
+              <Label for="password" class="text-[10px] uppercase tracking-[0.2em] text-brand-pink font-bold">密码</Label>
               <div class="relative group">
                 <Lock
-                  class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 group-focus-within:text-brand transition-colors"
-                />
-                <Input
-                  id="password"
-                  v-model="password"
-                  v-bind="passwordProps"
-                  :type="showPassword ? 'text' : 'password'"
-                  placeholder="••••••••••••"
+                  class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 group-focus-within:text-brand transition-colors" />
+                <Input id="password" v-model="password" v-bind="passwordProps"
+                  :type="showPassword ? 'text' : 'password'" placeholder="••••••••••••"
                   class="pl-10 pr-10 h-12 bg-[#12091a]/60 border-brand-pink/20 text-foreground placeholder:text-zinc-600 rounded-lg focus-visible:ring-brand focus-visible:border-brand-pink/50 disabled:opacity-50"
-                  :disabled="isLoading" 
-                />
-                <button
-                  type="button"
-                  @click="showPassword = !showPassword"
-                  class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-brand transition-colors"
-                >
+                  :disabled="isLoading" />
+                <button type="button" @click="showPassword = !showPassword"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-brand transition-colors">
                   <Eye v-if="!showPassword" class="w-4 h-4" />
                   <EyeOff v-else class="w-4 h-4" />
                 </button>
@@ -269,34 +250,18 @@ function onAfterLeave(e: Element) {
               }}</span>
             </div>
 
-            <Transition
-              @before-enter="onBeforeEnter"
-              @enter="onEnter"
-              @after-enter="onAfterEnter"
-              @before-leave="onBeforeLeave"
-              @leave="onLeave"
-              @after-leave="onAfterLeave"
-              :css="false"
-            >
+            <Transition @before-enter="onBeforeEnter" @enter="onEnter" @after-enter="onAfterEnter"
+              @before-leave="onBeforeLeave" @leave="onLeave" @after-leave="onAfterLeave" :css="false">
               <div v-if="isRegistering" class="space-y-2">
-                <Label
-                  for="confirmPassword"
-                  class="text-[10px] uppercase tracking-[0.2em] text-brand-pink font-bold"
-                  >确认密码</Label
-                >
+                <Label for="confirmPassword"
+                  class="text-[10px] uppercase tracking-[0.2em] text-brand-pink font-bold">确认密码</Label>
                 <div class="relative group">
                   <Lock
-                    class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 group-focus-within:text-brand transition-colors"
-                  />
-                  <Input
-                    id="confirmPassword"
-                    v-model="confirmPassword"
-                    v-bind="confirmPasswordProps"
-                    type="password"
+                    class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 group-focus-within:text-brand transition-colors" />
+                  <Input id="confirmPassword" v-model="confirmPassword" v-bind="confirmPasswordProps" type="password"
                     placeholder="••••••••••••"
                     class="pl-10 h-12 bg-[#12091a]/60 border-brand-pink/20 text-foreground placeholder:text-zinc-600 rounded-lg focus-visible:ring-brand focus-visible:border-brand-pink/50 disabled:opacity-50"
-                    :disabled="isLoading" 
-                  />
+                    :disabled="isLoading" />
                 </div>
                 <span v-if="errors.confirmPassword" class="text-[10px] text-brand">{{
                   errors.confirmPassword
@@ -310,27 +275,21 @@ function onAfterLeave(e: Element) {
             </div>
 
             <div class="pt-4 space-y-4">
-              <Button
-                type="submit"
-                :disabled="isLoading"
-                class="w-full h-12 text-sm font-bold tracking-widest uppercase bg-brand hover:bg-brand/90 text-primary-foreground shadow-brand transition-all hover:scale-[1.02] active:scale-[0.98] rounded-full relative overflow-hidden disabled:opacity-70 disabled:pointer-events-none disabled:scale-100"
-              >
+              <Button type="submit" :disabled="isLoading"
+                class="w-full h-12 text-sm font-bold tracking-widest uppercase bg-brand hover:bg-brand/90 text-primary-foreground shadow-brand transition-all hover:scale-[1.02] active:scale-[0.98] rounded-full relative overflow-hidden disabled:opacity-70 disabled:pointer-events-none disabled:scale-100">
                 <Transition name="fade-slide" mode="out-in">
                   <div v-if="isLoading" key="loading" class="absolute inset-0 flex items-center justify-center">
                     <Loader2 class="w-5 h-5 animate-spin" />
                   </div>
-                  <div v-else :key="isRegistering ? 'reg' : 'login'" class="absolute inset-0 flex items-center justify-center">
+                  <div v-else :key="isRegistering ? 'reg' : 'login'"
+                    class="absolute inset-0 flex items-center justify-center">
                     {{ isRegistering ? '注 册' : '登 录' }}
                   </div>
                 </Transition>
               </Button>
 
-              <button
-                type="button"
-                :disabled="isLoading"
-                @click="toggleMode"
-                class="w-full h-4 text-[10px] font-bold tracking-widest uppercase text-zinc-400/60 hover:text-brand-pink transition-colors text-center relative disabled:opacity-50 disabled:pointer-events-none"
-              >
+              <button type="button" :disabled="isLoading" @click="toggleMode"
+                class="w-full h-4 text-[10px] font-bold tracking-widest uppercase text-zinc-400/60 hover:text-brand-pink transition-colors text-center relative disabled:opacity-50 disabled:pointer-events-none">
                 <Transition name="fade-slide">
                   <span :key="isRegistering ? 'reg' : 'login'" class="absolute inset-x-0 top-0">
                     {{ isRegistering ? '已经有账号了？去登录' : '创建一个新账号' }}
@@ -341,8 +300,7 @@ function onAfterLeave(e: Element) {
           </form>
 
           <div
-            class="absolute bottom-2 left-10 right-10 flex justify-end items-center opacity-30 text-[8px] uppercase tracking-widest text-zinc-400"
-          >
+            class="absolute bottom-2 left-10 right-10 flex justify-end items-center opacity-30 text-[8px] uppercase tracking-widest text-zinc-400">
             <div class="flex gap-2">
               <!-- Icons represent interfaces -->
               <div class="w-3 h-3 border border-current rounded-full" title="Web" />
