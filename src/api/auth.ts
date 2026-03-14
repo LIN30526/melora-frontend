@@ -7,7 +7,6 @@ import type { Result, LoginResponse } from './types'
  */
 export interface LoginData {
   email: string
-  username?: string
   password: string
 }
 
