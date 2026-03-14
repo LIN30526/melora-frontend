@@ -10,7 +10,7 @@ export interface Result<T = any> {
 export interface UserVO {
   id: string
   username: string
-  email?: string  // ? 表示可选字段
+  email: string
   avatarUrl?: string
   createdAt?: string
 }

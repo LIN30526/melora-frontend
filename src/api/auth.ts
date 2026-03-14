@@ -6,9 +6,9 @@ import type { Result, LoginResponse } from './types'
  * (跟 zod 校验规则对应，一般传选其中的几种组合，比如邮箱+密码)
  */
 export interface LoginData {
-  email?: string
+  email: string
   username?: string
-  password?: string
+  password: string
 }
 
 /**
