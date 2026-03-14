@@ -31,19 +31,19 @@ const routes: Array<RouteRecordRaw> = [
     path: '/recent',
     name: 'Recent',
     component: () => import('../views/Recent.vue'),
-    meta: { requiresAuth: false },
+    meta: { requiresAuth: true },
   },
   {
     path: '/favorites',
     name: 'Favorites',
     component: () => import('../views/Favorites.vue'),
-    meta: { requiresAuth: false },
+    meta: { requiresAuth: true },
   },
   {
     path: '/settings',
     name: 'Settings',
     component: () => import('../views/Settings.vue'),
-    meta: { requiresAuth: false },
+    meta: { requiresAuth: true },
   },
 
   {
@@ -56,7 +56,7 @@ const routes: Array<RouteRecordRaw> = [
     path: '/my/playlists',
     name: 'MyPlaylists',
     component: () => import('../views/MyPlaylists.vue'),
-    meta: { requiresAuth: false }, // 暂时关闭以方便开发验证
+    meta: { requiresAuth: true }, // 暂时关闭以方便开发验证
   },
 ]
 
