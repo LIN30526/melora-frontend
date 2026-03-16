@@ -43,8 +43,8 @@ const sections: any[] = [
     title: '个人资料',
     icon: User,
     items: [
-      { id: 'nickname', label: '昵称', value: nickname },
-      { id: 'email', label: '电子邮箱', value: email },
+      { id: 'nickname', label: '用户名', value: nickname },
+      { id: 'email', label: '邮箱', value: email },
     ]
   },
   {
