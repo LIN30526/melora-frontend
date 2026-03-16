@@ -7,7 +7,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { Headphones, Eye, EyeOff, Lock, AtSign, Loader2 } from 'lucide-vue-next'
+import { Headphones, Eye, EyeOff, Lock, AtSign, Loader2, User } from 'lucide-vue-next'
 import { login, register } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
 import { useAppStore } from '@/stores/app'
@@ -31,16 +31,18 @@ const isLoading = ref(false)
 const globalError = ref('')
 
 const loginSchema = zod.object({
-  email: zod.string().email('Invalid email format'),
-  password: zod.string().min(6, 'Password must be at least 6 characters'),
+  email: zod.string().email('邮箱格式不正确'),
+  password: zod.string().min(6, '密码长度至少为 6 位'),
 })
 
-const registerSchema = loginSchema
-  .extend({
-    confirmPassword: zod.string().min(6, 'Password must be at least 6 characters'),
-  })
+const registerSchema = zod.object({
+  username: zod.string().min(2, '用户名长度至少为 2 位'),
+  email: zod.string().email('邮箱格式不正确'),
+  password: zod.string().min(6, '密码长度至少为 6 位'),
+  confirmPassword: zod.string().min(6, '密码长度至少为 6 位'),
+})
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
+    message: "两次输入的密码不一致",
     path: ['confirmPassword'],
   })
 
@@ -50,6 +52,7 @@ const { handleSubmit, errors, defineField, resetForm } = useForm({
   validationSchema: computed(() => toTypedSchema(currentSchema.value)),
 })
 
+const [username, usernameProps] = defineField('username')
 const [email, emailProps] = defineField('email')
 const [password, passwordProps] = defineField('password')
 const [confirmPassword, confirmPasswordProps] = defineField('confirmPassword')
@@ -61,13 +64,10 @@ const onSubmit = handleSubmit(async (values) => {
   try {
     // 1. 如果是处于"注册模式"，先进行注册
     if (isRegistering.value) {
-      const savedEmail = values.email!
-      const savedPassword = values.password!
-      const defaultUsername = savedEmail.split('@')[0] || ''
       const regRes = await register({
-        email: savedEmail,
-        password: savedPassword,
-        username: defaultUsername
+        email: values.email!,
+        password: values.password!,
+        username: (values as any).username!
       })
 
       if (regRes && regRes.code !== 200) {
@@ -77,8 +77,8 @@ const onSubmit = handleSubmit(async (values) => {
 
       // 注册成功：切换到登录模式，保留邮箱和密码
       isRegistering.value = false
-      email.value = savedEmail
-      password.value = savedPassword
+      email.value = values.email!
+      password.value = values.password!
       globalError.value = ''
       return
     }
@@ -205,8 +205,9 @@ function onAfterLeave(e: Element) {
         </div>
 
         <!-- Right Pane: Form -->
-        <div class="flex flex-col w-full px-10 pt-12 pb-10 bg-[#1e1428]/60 md:w-1/2 backdrop-blur-sm relative">
-          <div class="mb-6 text-center md:text-left">
+        <div class="flex flex-col w-full bg-[#1e1428]/60 md:w-1/2 backdrop-blur-sm relative overflow-hidden">
+          <div class="flex flex-col h-full px-10 pt-10 pb-8 overflow-y-auto scrollbar-hide">
+            <div class="mb-6 text-center md:text-left shrink-0">
             <Transition name="fade-slide" mode="out-in">
               <h2 :key="isRegistering ? 'reg' : 'login'" class="text-3xl font-bold tracking-tight text-foreground">
                 {{ isRegistering ? '加入 Melora' : '欢迎回来' }}
@@ -215,68 +216,83 @@ function onAfterLeave(e: Element) {
             <p class="mt-2 text-xs uppercase tracking-[0.2em] text-zinc-400/60 font-medium">
               登录您的账号
             </p>
-          </div>
-
-          <form @submit="onSubmit" class="space-y-4 pb-4">
-            <div class="space-y-2">
-              <Label for="email" class="text-[10px] uppercase tracking-[0.2em] text-brand-pink font-bold">电子邮件</Label>
-              <div class="relative group">
-                <AtSign
-                  class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 group-focus-within:text-brand transition-colors" />
-                <Input id="email" v-model="email" v-bind="emailProps" type="email" placeholder="your@email.com"
-                  class="pl-10 h-12 bg-[#12091a]/60 border-brand-pink/20 text-zinc-200 placeholder:text-zinc-600 rounded-lg focus-visible:ring-brand focus-visible:border-brand-pink/50 disabled:opacity-50"
-                  :disabled="isLoading" />
-              </div>
-              <span v-if="errors.email" class="text-[10px] text-brand">{{ errors.email }}</span>
             </div>
+            <form @submit="onSubmit" class="space-y-3 pb-2 flex-grow">
+              <Transition @before-enter="onBeforeEnter" @enter="onEnter" @after-enter="onAfterEnter"
+                @before-leave="onBeforeLeave" @leave="onLeave" @after-leave="onAfterLeave" :css="false">
+                <div v-if="isRegistering" class="space-y-1.5">
+                  <Label for="username"
+                    class="text-[10px] uppercase tracking-[0.2em] text-brand-pink font-bold">用户名</Label>
+                  <div class="relative group">
+                    <User
+                      class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 group-focus-within:text-brand transition-colors" />
+                    <Input id="username" v-model="username" v-bind="usernameProps" type="text" placeholder="请输入用户名"
+                      class="pl-10 h-11 bg-[#12091a]/60 border-brand-pink/20 text-zinc-200 placeholder:text-zinc-600 rounded-lg focus-visible:ring-brand focus-visible:border-brand-pink/50 disabled:opacity-50"
+                      :disabled="isLoading" />
+                  </div>
+                  <span v-if="errors.username" class="text-[10px] text-brand block leading-tight">{{ errors.username }}</span>
+                </div>
+              </Transition>
 
-            <div class="space-y-2">
-              <Label for="password" class="text-[10px] uppercase tracking-[0.2em] text-brand-pink font-bold">密码</Label>
-              <div class="relative group">
-                <Lock
-                  class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 group-focus-within:text-brand transition-colors" />
-                <Input id="password" v-model="password" v-bind="passwordProps"
-                  :type="showPassword ? 'text' : 'password'" placeholder="••••••••••••"
-                  class="pl-10 pr-10 h-12 bg-[#12091a]/60 border-brand-pink/20 text-foreground placeholder:text-zinc-600 rounded-lg focus-visible:ring-brand focus-visible:border-brand-pink/50 disabled:opacity-50"
-                  :disabled="isLoading" />
-                <button type="button" @click="showPassword = !showPassword"
-                  class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-brand transition-colors">
-                  <Eye v-if="!showPassword" class="w-4 h-4" />
-                  <EyeOff v-else class="w-4 h-4" />
-                </button>
+              <div class="space-y-1.5">
+                <Label for="email" class="text-[10px] uppercase tracking-[0.2em] text-brand-pink font-bold">电子邮件</Label>
+                <div class="relative group">
+                  <AtSign
+                    class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 group-focus-within:text-brand transition-colors" />
+                  <Input id="email" v-model="email" v-bind="emailProps" type="email" placeholder="请输入电子邮箱"
+                    class="pl-10 h-11 bg-[#12091a]/60 border-brand-pink/20 text-zinc-200 placeholder:text-zinc-600 rounded-lg focus-visible:ring-brand focus-visible:border-brand-pink/50 disabled:opacity-50"
+                    :disabled="isLoading" />
+                </div>
+                <span v-if="errors.email" class="text-[10px] text-brand block leading-tight">{{ errors.email }}</span>
               </div>
-              <span v-if="errors.password" class="text-[10px] text-brand">{{
-                errors.password
-              }}</span>
-            </div>
 
-            <Transition @before-enter="onBeforeEnter" @enter="onEnter" @after-enter="onAfterEnter"
-              @before-leave="onBeforeLeave" @leave="onLeave" @after-leave="onAfterLeave" :css="false">
-              <div v-if="isRegistering" class="space-y-2">
-                <Label for="confirmPassword"
-                  class="text-[10px] uppercase tracking-[0.2em] text-brand-pink font-bold">确认密码</Label>
+              <div class="space-y-1.5">
+                <Label for="password" class="text-[10px] uppercase tracking-[0.2em] text-brand-pink font-bold">密码</Label>
                 <div class="relative group">
                   <Lock
                     class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 group-focus-within:text-brand transition-colors" />
-                  <Input id="confirmPassword" v-model="confirmPassword" v-bind="confirmPasswordProps" type="password"
-                    placeholder="••••••••••••"
-                    class="pl-10 h-12 bg-[#12091a]/60 border-brand-pink/20 text-foreground placeholder:text-zinc-600 rounded-lg focus-visible:ring-brand focus-visible:border-brand-pink/50 disabled:opacity-50"
+                  <Input id="password" v-model="password" v-bind="passwordProps"
+                    :type="showPassword ? 'text' : 'password'" placeholder="请输入密码"
+                    class="pl-10 pr-10 h-11 bg-[#12091a]/60 border-brand-pink/20 text-foreground placeholder:text-zinc-600 rounded-lg focus-visible:ring-brand focus-visible:border-brand-pink/50 disabled:opacity-50"
                     :disabled="isLoading" />
+                  <button type="button" @click="showPassword = !showPassword"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-brand transition-colors">
+                    <Eye v-if="!showPassword" class="w-4 h-4" />
+                    <EyeOff v-else class="w-4 h-4" />
+                  </button>
                 </div>
-                <span v-if="errors.confirmPassword" class="text-[10px] text-brand">{{
-                  errors.confirmPassword
+                <span v-if="errors.password" class="text-[10px] text-brand block leading-tight">{{
+                  errors.password
                 }}</span>
               </div>
-            </Transition>
 
-            <!-- --- 新增：全局报错提示区域 --- -->
-            <div v-if="globalError" class="pb-1 text-xs text-center text-brand">
-              {{ globalError }}
-            </div>
+              <Transition @before-enter="onBeforeEnter" @enter="onEnter" @after-enter="onAfterEnter"
+                @before-leave="onBeforeLeave" @leave="onLeave" @after-leave="onAfterLeave" :css="false">
+                <div v-if="isRegistering" class="space-y-1.5">
+                  <Label for="confirmPassword"
+                    class="text-[10px] uppercase tracking-[0.2em] text-brand-pink font-bold">确认密码</Label>
+                  <div class="relative group">
+                    <Lock
+                      class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 group-focus-within:text-brand transition-colors" />
+                    <Input id="confirmPassword" v-model="confirmPassword" v-bind="confirmPasswordProps" type="password"
+                      placeholder="请再次输入密码"
+                      class="pl-10 h-11 bg-[#12091a]/60 border-brand-pink/20 text-foreground placeholder:text-zinc-600 rounded-lg focus-visible:ring-brand focus-visible:border-brand-pink/50 disabled:opacity-50"
+                      :disabled="isLoading" />
+                  </div>
+                  <span v-if="errors.confirmPassword" class="text-[10px] text-brand block leading-tight">{{
+                    errors.confirmPassword
+                  }}</span>
+                </div>
+              </Transition>
 
-            <div class="pt-4 space-y-4">
-              <Button type="submit" :disabled="isLoading"
-                class="w-full h-12 text-sm font-bold tracking-widest uppercase bg-brand hover:bg-brand/90 text-primary-foreground shadow-brand transition-all hover:scale-[1.02] active:scale-[0.98] rounded-full relative overflow-hidden disabled:opacity-70 disabled:pointer-events-none disabled:scale-100">
+              <!-- --- 新增：全局报错提示区域 --- -->
+              <div v-if="globalError" class="pb-1 text-xs text-center text-brand leading-tight">
+                {{ globalError }}
+              </div>
+
+              <div class="pt-2 space-y-4 shrink-0">
+                <Button type="submit" :disabled="isLoading"
+                  class="w-full h-11 text-sm font-bold tracking-widest uppercase bg-brand hover:bg-brand/90 text-primary-foreground shadow-brand transition-all hover:scale-[1.02] active:scale-[0.98] rounded-full relative overflow-hidden disabled:opacity-70 disabled:pointer-events-none disabled:scale-100">
                 <Transition name="fade-slide" mode="out-in">
                   <div v-if="isLoading" key="loading" class="absolute inset-0 flex items-center justify-center">
                     <Loader2 class="w-5 h-5 animate-spin" />
@@ -297,7 +313,8 @@ function onAfterLeave(e: Element) {
                 </Transition>
               </button>
             </div>
-          </form>
+            </form>
+          </div>
 
           <div
             class="absolute bottom-2 left-10 right-10 flex justify-end items-center opacity-30 text-[8px] uppercase tracking-widest text-zinc-400">
@@ -338,5 +355,14 @@ function onAfterLeave(e: Element) {
 /* Custom Input Glow on Focus */
 input:focus-visible {
   box-shadow: 0 0 15px oklch(0.592 0.249 0.584 / 0.2);
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 </style>
