@@ -23,11 +23,11 @@ request.interceptors.request.use(
     // 1. 如果存在 Token，就在每次发请求前塞入 Header
     if (userStore.accessToken) {
       config.headers.Authorization = `Bearer ${userStore.accessToken}`
-      
+
       // 2. [改进] 检测 Token 是否即将过期（提前 5 分钟刷新）
       const bufferTime = 5 * 60 * 1000 // 5 分钟缓冲
       const now = Date.now()
-      
+
       if (userStore.tokenExpiresAt && (userStore.tokenExpiresAt - bufferTime < now) && !isRefreshing) {
         console.log('Token nearing expiry, triggering proactive refresh...')
         isRefreshing = true
@@ -68,6 +68,12 @@ request.interceptors.response.use(
     // 强制类型断言，拓展 _retry 属性以防止死循环重试
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
     const userStore = useUserStore()
+
+    const traceId = error.response?.headers['x-trace-id']
+
+    if (traceId) {
+      console.error(`请求失败，Trace ID: ${traceId}`)
+    }
 
     // 核心逻辑：如果后端返回 401（未授权/Token过期），且这个请求还没被重试过
     if (error.response?.status === 401 && !originalRequest._retry) {
