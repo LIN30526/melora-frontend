@@ -32,14 +32,14 @@ const globalError = ref('')
 
 const loginSchema = zod.object({
   email: zod.string().email('邮箱格式不正确'),
-  password: zod.string().min(6, '密码长度至少为 6 位'),
+  password: zod.string().min(6, '密码长度至少为 6 位').max(50, '密码长度最多为 50 位'),
 })
 
 const registerSchema = zod.object({
-  username: zod.string().min(2, '用户名长度至少为 2 位').max(50, '用户名长度最多为 50 位'),
+  username: zod.string().min(2, '用户名长度至少为 2 位').max(20, '用户名长度最多为 20 位'),
   email: zod.string().email('邮箱格式不正确'),
-  password: zod.string().min(6, '密码长度至少为 6 位'),
-  confirmPassword: zod.string().min(6, '密码长度至少为 6 位'),
+  password: zod.string().min(6, '密码长度至少为 6 位').max(50, '密码长度最多为 50 位'),
+  confirmPassword: zod.string().min(6, '密码长度至少为 6 位').max(50, '密码长度最多为 50 位'),
 })
   .refine((data) => data.password === data.confirmPassword, {
     message: "两次输入的密码不一致",
