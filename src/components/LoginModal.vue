@@ -36,7 +36,7 @@ const loginSchema = zod.object({
 })
 
 const registerSchema = zod.object({
-  username: zod.string().min(2, '用户名长度至少为 2 位'),
+  username: zod.string().min(2, '用户名长度至少为 2 位').max(50, '用户名长度最多为 50 位'),
   email: zod.string().email('邮箱格式不正确'),
   password: zod.string().min(6, '密码长度至少为 6 位'),
   confirmPassword: zod.string().min(6, '密码长度至少为 6 位'),
