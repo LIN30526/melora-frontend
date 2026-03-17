@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import { 
   User, Monitor, 
   ChevronRight, Camera
 } from 'lucide-vue-next'
 import { useAppStore } from '@/stores/app'
+import { useUserStore } from '@/stores/user'
+import { logoutApi, refreshToken } from '@/api/auth'
+import { toast } from 'vue-sonner'
+import { useRouter } from 'vue-router'
 import {
   Select,
   SelectContent,
@@ -12,15 +16,46 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Dialog as UIDialog,
+  DialogContent as UIDialogContent,
+} from '@/components/ui/dialog'
 
 
 const appStore = useAppStore()
+const userStore = useUserStore()
+const router = useRouter()
 
 const isEditing = ref(false)
-const nickname = ref('Felix')
-const email = ref('felix@melora.io')
-const avatarUrl = ref('https://api.dicebear.com/7.x/avataaars/svg?seed=Felix')
+const showLogoutConfirm = ref(false)
+
+const username = ref(userStore.userInfo?.username || 'Felix')
+const email = ref(userStore.userInfo?.email || 'felix@melora.io')
+const avatarUrl = ref(userStore.userInfo?.avatarUrl || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Felix')
 const fileInput = ref<HTMLInputElement | null>(null)
+
+// 响应 store 变化
+watch(() => userStore.userInfo, (newInfo) => {
+  if (newInfo) {
+    username.value = newInfo.username || ''
+    email.value = newInfo.email || ''
+    avatarUrl.value = newInfo.avatarUrl || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + newInfo.username
+  }
+}, { deep: true })
+
+onMounted(async () => {
+  try {
+    // 刷新一次以获取最新进度
+    const res = await refreshToken()
+    if (res && res.data) {
+      userStore.userInfo = res.data.user
+      userStore.accessToken = res.data.accessToken
+      userStore.tokenExpiresAt = res.data.expiresAt
+    }
+  } catch (err) {
+    console.error('Failed to sync user info:', err)
+  }
+})
 
 const triggerAvatarUpload = () => {
   fileInput.value?.click()
@@ -35,15 +70,39 @@ const handleAvatarChange = (event: Event) => {
 }
 
 const toggleEdit = () => {
+  if (isEditing.value) {
+    // TODO: 调用后端 updateProfile 接口
+    // 这里先同步到本地 store
+    if (userStore.userInfo) {
+      userStore.userInfo.username = username.value
+      userStore.userInfo.email = email.value
+    }
+    toast.success('个人资料已保存（本地验证）')
+  }
   isEditing.value = !isEditing.value
+}
+
+const handleLogout = async () => {
+  showLogoutConfirm.value = false
+  try {
+    await logoutApi()
+  } catch (err) {
+    console.error('Logout API failed:', err)
+  } finally {
+    // 无论后端成功与否，前端均清理状态并弹出登录框
+    userStore.logout()
+    appStore.showLoginModal = true
+    toast.success('已安全退出账号')
+    router.push('/')
+  }
 }
 
 const sections: any[] = [
   {
     title: '个人资料',
     icon: User,
-    items: [
-      { id: 'nickname', label: '用户名', value: nickname },
+    items: [      
+      { id: 'username', label: '用户名', value: username },
       { id: 'email', label: '邮箱', value: email },
     ]
   },
@@ -106,7 +165,7 @@ const sections: any[] = [
           />
         </div>
         <div class="flex-1">
-          <h2 class="text-lg font-bold group-hover:text-brand transition-colors font-sans">{{ nickname }}</h2>
+          <h2 class="text-lg font-bold group-hover:text-brand transition-colors font-sans">{{ username }}</h2>
         </div>
         <button 
           @click="toggleEdit"
@@ -180,10 +239,42 @@ const sections: any[] = [
 
       <!-- Footer Actions -->
       <div class="pt-6 space-y-4 border-t border-foreground/5">
-         <button class="w-full flex items-center justify-center gap-2 p-4 rounded-2xl bg-red-500/5 border border-red-500/10 text-red-500/40 hover:text-red-500 hover:bg-red-500/10 transition-all text-sm font-bold">
-           登出账号 (Melora_Felix_01)
+         <button 
+           @click="showLogoutConfirm = true"
+           class="w-full flex items-center justify-center gap-2 p-4 rounded-2xl bg-red-500/5 border border-red-500/10 text-red-500/40 hover:text-red-500 hover:bg-red-500/10 transition-all text-sm font-bold"
+         >
+           登出账号
          </button>
       </div>
+
+      <!-- Logout Confirmation Dialog -->
+      <UIDialog v-model:open="showLogoutConfirm">
+        <UIDialogContent class="bg-background/95 backdrop-blur-3xl border-foreground/10 text-foreground rounded-3xl max-w-[400px] p-8 shadow-2xl">
+          <div class="space-y-6">
+            <div class="space-y-2">
+              <h2 class="text-xl font-bold">退出登录</h2>
+              <p class="text-sm text-foreground/60 leading-relaxed">
+                确定要退出当前账号吗？退出后将无法使用同步功能及访问个人收藏。
+              </p>
+            </div>
+            
+            <div class="flex gap-4">
+              <button 
+                @click="showLogoutConfirm = false"
+                class="flex-1 px-6 py-3 rounded-2xl bg-foreground/5 hover:bg-foreground/10 transition-all font-bold text-sm"
+              >
+                取消
+              </button>
+              <button 
+                @click="handleLogout"
+                class="flex-1 px-6 py-3 rounded-2xl bg-red-500 text-white hover:bg-red-600 transition-all font-bold text-sm shadow-lg shadow-red-500/20"
+              >
+                确定退出
+              </button>
+            </div>
+          </div>
+        </UIDialogContent>
+      </UIDialog>
     </div>
 
   </div>

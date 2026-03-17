@@ -10,10 +10,18 @@ import PlayerIsland from './PlayerIsland.vue'
 
 import { useDynamicTheme } from '@/composables/useDynamicTheme'
 import { useAppStore } from '@/stores/app'
+import { useUserStore } from '@/stores/user'
+import { logoutApi } from '@/api/auth'
+import { toast } from 'vue-sonner'
+import {
+  Dialog as UIDialog,
+  DialogContent as UIDialogContent,
+} from '@/components/ui/dialog'
 
 const router = useRouter()
 const route = useRoute()
 const appStore = useAppStore()
+const userStore = useUserStore()
 const { currentThemeColor, currentAccentColor } = useDynamicTheme()
 
 // --- State ---
@@ -23,6 +31,7 @@ const aiPrompt = ref("")
 const headerSearchQuery = ref("")
 const isUserMenuOpen = ref(false)
 const isMobileMenuOpen = ref(false)
+const showLogoutConfirm = ref(false)
 const searchInputRef = ref<HTMLInputElement | null>(null)
 
 const headerSearchInputRef = ref<HTMLInputElement | null>(null)
@@ -102,9 +111,17 @@ const handleSearch = (query: string) => {
   isHeaderDropdownOpen.value = false
 }
 
-const handleLogout = () => {
-  // TODO: 调用 userStore.logout()
-  console.log('Logging out...')
+const handleLogout = async () => {
+  showLogoutConfirm.value = false
+  try {
+    await logoutApi()
+  } catch (err) {
+    console.error('Logout API failed:', err)
+  } finally {
+    userStore.logout()
+    appStore.showLoginModal = true
+    toast.success('已安全退出账号')
+  }
 }
 
 const toggleTheme = () => {
@@ -381,7 +398,7 @@ const getRadialPosition = (index: number, total: number) => {
                   <div class="h-px bg-foreground/5 mx-2"></div>
 
                   <!-- 退出登录 -->
-                  <button @click="handleLogout"
+                  <button @click="showLogoutConfirm = true"
                     class="w-10 h-10 flex items-center justify-center rounded-xl text-red-500/40 hover:text-red-500 hover:bg-red-500/10 transition-all hover:scale-110 active:scale-95 group"
                     title="退出登录">
                     <LogOut class="w-4.5 h-4.5 group-hover:-translate-x-0.5 transition-transform" />
@@ -491,6 +508,35 @@ const getRadialPosition = (index: number, total: number) => {
         </div>
       </div>
     </div>
+    
+    <!-- Logout Confirmation Dialog -->
+    <UIDialog v-model:open="showLogoutConfirm">
+      <UIDialogContent class="bg-background/95 backdrop-blur-3xl border-foreground/10 text-foreground rounded-3xl max-w-[400px] p-8 shadow-2xl z-[200]">
+        <div class="space-y-6 font-sans">
+          <div class="space-y-2">
+            <h2 class="text-xl font-bold">退出登录</h2>
+            <p class="text-sm text-foreground/60 leading-relaxed">
+              确定要退出当前账号吗？退出后将无法使用同步功能及访问个人收藏。
+            </p>
+          </div>
+          
+          <div class="flex gap-4">
+            <button 
+              @click="showLogoutConfirm = false"
+              class="flex-1 px-6 py-3 rounded-2xl bg-foreground/5 hover:bg-foreground/10 transition-all font-bold text-sm"
+            >
+              取消
+            </button>
+            <button 
+              @click="handleLogout"
+              class="flex-1 px-6 py-3 rounded-2xl bg-red-500 text-white hover:bg-red-600 transition-all font-bold text-sm shadow-lg shadow-red-500/20"
+            >
+              确定退出
+            </button>
+          </div>
+        </div>
+      </UIDialogContent>
+    </UIDialog>
   </div>
 </template>
 

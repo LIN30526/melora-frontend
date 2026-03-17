@@ -7,7 +7,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { Headphones, Eye, EyeOff, Lock, AtSign, Loader2, User } from 'lucide-vue-next'
+import { Headphones, Eye, EyeOff, Lock, AtSign, Loader2, User, Github } from 'lucide-vue-next'
 import { login, register } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
 import { useAppStore } from '@/stores/app'
@@ -31,13 +31,13 @@ const isLoading = ref(false)
 const globalError = ref('')
 
 const loginSchema = zod.object({
-  email: zod.string({ required_error: '电子邮箱不能为空' }).min(1, '电子邮箱不能为空').email('邮箱格式不正确'),
+  email: zod.string({ required_error: '邮箱不能为空' }).min(1, '邮箱不能为空').email('邮箱格式不正确'),
   password: zod.string({ required_error: '密码不能为空' }).min(1, '密码不能为空').min(6, '密码长度至少为 6 位').max(50, '密码长度最多为 50 位'),
 })
 
 const registerSchema = zod.object({
   username: zod.string({ required_error: '用户名不能为空' }).min(1, '用户名不能为空').min(2, '用户名长度至少为 2 位').max(20, '用户名长度最多为 20 位'),
-  email: zod.string({ required_error: '电子邮箱不能为空' }).min(1, '电子邮箱不能为空').email('邮箱格式不正确'),
+  email: zod.string({ required_error: '邮箱不能为空' }).min(1, '邮箱不能为空').email('邮箱格式不正确'),
   password: zod.string({ required_error: '密码不能为空' }).min(1, '密码不能为空').min(6, '密码长度至少为 6 位').max(50, '密码长度最多为 50 位'),
   confirmPassword: zod.string({ required_error: '确认密码不能为空' }).min(1, '确认密码不能为空').min(6, '密码长度至少为 6 位').max(50, '密码长度最多为 50 位'),
 })
@@ -124,6 +124,12 @@ const toggleMode = () => {
   isRegistering.value = !isRegistering.value
   globalError.value = '' // 切屏清空报错
   resetForm() // 清空所有输入框
+}
+
+const handleOAuthLogin = (provider: string) => {
+  // 跳转到后端的 OAuth2 授权地址
+  // 由于 vite.config.ts 配置了代理，这里可以直接使用相对路径
+  window.location.href = `/oauth2/authorization/${provider}`
 }
 
 // JS transition hooks for smooth expand/collapse
@@ -320,6 +326,32 @@ function onAfterLeave(e: Element) {
                     </span>
                   </Transition>
                 </button>
+
+                <!-- OAuth2 Social Login Section -->
+                <div v-if="!isRegistering" class="pt-2 flex flex-col items-center gap-4">
+                  <div class="flex items-center gap-4 w-full px-2">
+                    <div class="h-[1px] flex-grow bg-zinc-800/50"></div>
+                    <span class="text-[9px] uppercase tracking-[0.2em] text-zinc-500 font-bold">或通过以下方式继续</span>
+                    <div class="h-[1px] flex-grow bg-zinc-800/50"></div>
+                  </div>
+                  <div class="flex gap-4">
+                    <button type="button" @click="handleOAuthLogin('google')" 
+                      class="flex items-center justify-center w-10 h-10 rounded-full bg-[#12091a]/80 border border-brand-pink/20 hover:border-brand-pink/50 hover:bg-[#1a1225] transition-all duration-300 hover:scale-110 group shadow-lg"
+                      title="Google 登录">
+                      <svg viewBox="0 0 24 24" class="w-5 h-5 fill-zinc-400 group-hover:fill-white transition-colors" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-1 .67-2.28 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.84-2.22l.82.38z" fill="#FBBC05" />
+                        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+                      </svg>
+                    </button>
+                    <button type="button" @click="handleOAuthLogin('github')" 
+                      class="flex items-center justify-center w-10 h-10 rounded-full bg-[#12091a]/80 border border-brand-pink/20 hover:border-brand-pink/50 hover:bg-[#1a1225] transition-all duration-300 hover:scale-110 group shadow-lg"
+                      title="GitHub 登录">
+                      <Github class="w-5 h-5 text-zinc-400 group-hover:text-white transition-colors" />
+                    </button>
+                  </div>
+                </div>
               </div>
             </form>
           </div>
