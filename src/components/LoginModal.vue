@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useForm } from 'vee-validate'
 import * as zod from 'zod'
 import { toTypedSchema } from '@vee-validate/zod'
@@ -126,10 +126,52 @@ const toggleMode = () => {
   resetForm() // 清空所有输入框
 }
 
+const messageListener = (event: MessageEvent) => {
+  if (event.data?.type === 'OAUTH_SUCCESS') {
+    if (event.data.accessToken) {
+      userStore.accessToken = event.data.accessToken
+      userStore.tokenExpiresAt = event.data.expiresAt
+      
+      // 登录成功清空状态并关闭弹窗
+      isOpen.value = false
+      globalError.value = ''
+      
+      // 可以在此处后续增加一次 API 请求去拉回 userInfo 更新 store
+      
+      if (route.query.redirect) {
+        router.push(route.query.redirect as string)
+      }
+    } else {
+      globalError.value = '第三方登录失败：未收到有效通行证'
+    }
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('message', messageListener)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('message', messageListener)
+})
+
 const handleOAuthLogin = (provider: string) => {
-  // 跳转到后端的 OAuth2 授权地址
-  // 由于 vite.config.ts 配置了代理，这里可以直接使用相对路径
-  window.location.href = `/oauth2/authorization/${provider}`
+  // 兜底策略：如果弹窗被当作普通页面覆盖了当前页，我们记下当前位置以便跳回来
+  const targetPath = route.query.redirect ? (route.query.redirect as string) : route.fullPath
+  sessionStorage.setItem('oauth_redirect_url', targetPath)
+
+  const width = 500
+  const height = 650
+  // 计算弹窗居中
+  const left = window.screenX + (window.outerWidth - width) / 2
+  const top = window.screenY + (window.outerHeight - height) / 2
+  
+  // 弹出子窗口，让用户授权，当前音乐播放等体验丝毫不受影响
+  window.open(
+    `/api/v1/auth/oauth2/authorization/${provider}`,
+    'oauthPopup',
+    `width=${width},height=${height},left=${left},top=${top},status=yes,scrollbars=yes`
+  )
 }
 
 // JS transition hooks for smooth expand/collapse

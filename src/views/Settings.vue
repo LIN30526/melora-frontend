@@ -2,11 +2,12 @@
 import { ref, watch, onMounted } from 'vue'
 import { 
   User, Monitor, 
-  ChevronRight, Camera
+  ChevronRight, Camera, LogOut
 } from 'lucide-vue-next'
 import { useAppStore } from '@/stores/app'
 import { useUserStore } from '@/stores/user'
-import { logoutApi, refreshToken } from '@/api/auth'
+import { logoutApi, refreshToken, updateProfile } from '@/api/auth'
+import { uploadAvatar } from '@/api/upload'
 import { toast } from 'vue-sonner'
 import { useRouter } from 'vue-router'
 import {
@@ -61,23 +62,44 @@ const triggerAvatarUpload = () => {
   fileInput.value?.click()
 }
 
-const handleAvatarChange = (event: Event) => {
+const handleAvatarChange = async (event: Event) => {
   const target = event.target as HTMLInputElement
   if (target.files && target.files[0]) {
     const file = target.files[0]
-    avatarUrl.value = URL.createObjectURL(file)
+    try {
+      const res = await uploadAvatar(file)
+      if (res.code === 200) {
+        avatarUrl.value = res.data.url
+        if (userStore.userInfo) {
+          userStore.userInfo.avatarUrl = res.data.url
+          // 实时保存到后端
+          await updateProfile({ avatarUrl: res.data.url })
+        }
+        toast.success('头像上传成功')
+      }
+    } catch (err) {
+      toast.error('头像上传失败')
+    }
   }
 }
 
-const toggleEdit = () => {
+const toggleEdit = async () => {
   if (isEditing.value) {
-    // TODO: 调用后端 updateProfile 接口
-    // 这里先同步到本地 store
-    if (userStore.userInfo) {
-      userStore.userInfo.username = username.value
-      userStore.userInfo.email = email.value
+    try {
+      const res = await updateProfile({
+        username: username.value,
+        avatarUrl: avatarUrl.value
+      })
+      if (res.code === 200) {
+        if (userStore.userInfo) {
+          userStore.userInfo.username = username.value
+          userStore.userInfo.email = email.value
+        }
+        toast.success('个人资料已保存')
+      }
+    } catch (err) {
+      toast.error('保存失败')
     }
-    toast.success('个人资料已保存（本地验证）')
   }
   isEditing.value = !isEditing.value
 }
@@ -249,25 +271,35 @@ const sections: any[] = [
 
       <!-- Logout Confirmation Dialog -->
       <UIDialog v-model:open="showLogoutConfirm">
-        <UIDialogContent class="bg-background/95 backdrop-blur-3xl border-foreground/10 text-foreground rounded-3xl max-w-[400px] p-8 shadow-2xl">
-          <div class="space-y-6">
-            <div class="space-y-2">
-              <h2 class="text-xl font-bold">退出登录</h2>
-              <p class="text-sm text-foreground/60 leading-relaxed">
-                确定要退出当前账号吗？退出后将无法使用同步功能及访问个人收藏。
+        <UIDialogContent class="bg-[#12091a]/95 backdrop-blur-3xl border-brand-pink/20 text-foreground rounded-3xl max-w-[400px] p-8 shadow-[0_0_40px_rgba(255,0,85,0.15)] z-[200] overflow-hidden">
+          <!-- 装饰背景光 -->
+          <div class="absolute -top-20 -right-20 w-40 h-40 bg-brand/20 rounded-full blur-[50px] pointer-events-none"></div>
+          <div class="absolute -bottom-20 -left-20 w-40 h-40 bg-purple-600/20 rounded-full blur-[50px] pointer-events-none"></div>
+
+          <div class="flex flex-col items-center text-center space-y-6 font-sans relative z-10">
+            <div class="w-16 h-16 rounded-full bg-brand/10 border border-brand/20 flex items-center justify-center relative shadow-[0_0_15px_rgba(255,0,85,0.2)]">
+              <LogOut class="w-8 h-8 text-brand relative z-10" />
+              <!-- 光晕 -->
+              <div class="absolute inset-0 rounded-full bg-brand/20 blur-xl animate-pulse"></div>
+            </div>
+            
+            <div class="space-y-3">
+              <h2 class="text-2xl font-bold tracking-tight text-white">确认退出吗？</h2>
+              <p class="text-[13px] text-white/50 leading-relaxed px-2 font-medium">
+                退出后将中断当前的高保真沉浸体验，且无法使用云端同步功能。
               </p>
             </div>
             
-            <div class="flex gap-4">
+            <div class="flex w-full gap-4 pt-4">
               <button 
                 @click="showLogoutConfirm = false"
-                class="flex-1 px-6 py-3 rounded-2xl bg-foreground/5 hover:bg-foreground/10 transition-all font-bold text-sm"
+                class="flex-1 h-12 rounded-full border border-white/10 bg-transparent hover:bg-white/10 transition-all font-bold text-[13px] text-white/70 hover:text-white tracking-widest uppercase"
               >
-                取消
+                再听一会儿
               </button>
               <button 
                 @click="handleLogout"
-                class="flex-1 px-6 py-3 rounded-2xl bg-red-500 text-white hover:bg-red-600 transition-all font-bold text-sm shadow-lg shadow-red-500/20"
+                class="flex-1 h-12 rounded-full bg-brand hover:bg-brand/90 text-primary-foreground transition-all font-bold text-[13px] tracking-widest uppercase shadow-[0_0_20px_rgba(255,0,85,0.3)] hover:shadow-[0_0_30px_rgba(255,0,85,0.5)] hover:scale-[1.03] active:scale-[0.97]"
               >
                 确定退出
               </button>

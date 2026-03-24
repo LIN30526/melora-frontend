@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { Plus, Upload } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import PlaylistCard from '@/components/PlaylistCard.vue'
+import { getMyPlaylists, createPlaylist } from '@/api/playlist'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -24,10 +25,24 @@ const isCreateDialogOpen = ref(false)
 const isLoading = ref(true)
 const fileInput = ref<HTMLInputElement | null>(null)
 
-onMounted(() => {
-  setTimeout(() => {
+const myPlaylists = ref<Playlist[]>([])
+
+const fetchMyPlaylists = async () => {
+  try {
+    isLoading.value = true
+    const res = await getMyPlaylists()
+    if (res.code === 200) {
+      myPlaylists.value = res.data
+    }
+  } catch (err) {
+    console.error('Failed to fetch playlists:', err)
+  } finally {
     isLoading.value = false
-  }, 600)
+  }
+}
+
+onMounted(() => {
+  fetchMyPlaylists()
 })
 
 const newPlaylist = ref({
@@ -36,47 +51,35 @@ const newPlaylist = ref({
   coverUrl: ''
 })
 
-// 模拟数据
-const myPlaylists = ref<Playlist[]>([
-  {
-    id: '1',
-    name: '周杰伦经典合集',
-    description: '收录了周杰伦从《JAY》到《最伟大的作品》的所有精选曲目，华语流行巅峰。',
-    coverUrl: 'https://images.unsplash.com/photo-1514525253361-bee8718a300c?q=80&w=400&auto=format&fit=crop',
-    songs: Array(120).fill({})
-  },
-  {
-    id: '2',
-    name: '深夜 R&B 氛围',
-    description: '适合深夜独自聆听的节奏与蓝调，微醺感拉满。',
-    coverUrl: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=400&auto=format&fit=crop',
-    songs: Array(45).fill({})
-  },
-  {
-    id: '3',
-    name: '赛博朋克：霓虹雨',
-    description: '电子乐、合成器浪潮，带你进入夜之城的脉搏。',
-    coverUrl: 'https://images.unsplash.com/photo-1605810230434-7631ac76ec81?q=80&w=400&auto=format&fit=crop',
-    songs: Array(32).fill({})
+const handleCreatePlaylist = async () => {
+  if (!newPlaylist.value.name) return
+  
+  try {
+    const res = await createPlaylist({
+      name: newPlaylist.value.name,
+      description: newPlaylist.value.description
+    })
+    
+    if (res.code === 200) {
+      // 刷新列表
+      await fetchMyPlaylists()
+      isCreateDialogOpen.value = false
+      // 重置表单
+      newPlaylist.value = { name: '', description: '', coverUrl: '' }
+    }
+  } catch (err) {
+    console.error('Failed to create playlist:', err)
   }
-])
-
-const handleCreatePlaylist = () => {
-  const playlist: Playlist = {
-    id: Math.random().toString(36).substr(2, 9),
-    name: newPlaylist.value.name || '未命名歌单',
-    description: newPlaylist.value.description,
-    coverUrl: newPlaylist.value.coverUrl || 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17',
-    songs: []
-  }
-  myPlaylists.value.unshift(playlist)
-  isCreateDialogOpen.value = false
-  // 重置表单
-  newPlaylist.value = { name: '', description: '', coverUrl: '' }
 }
 
 const triggerFileUpload = () => {
   fileInput.value?.click()
+}
+
+const defaultCover = 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=1000&auto=format&fit=crop'
+const onImageError = (e: Event) => {
+  const target = e.target as HTMLImageElement
+  target.src = defaultCover
 }
 
 const handleFileUpload = (event: Event) => {
@@ -111,13 +114,11 @@ const handlePlayPlaylist = (playlist: Playlist) => {
   <div class="relative z-10 px-6 py-6 md:px-10 md:py-10 space-y-8">
     <!-- Header -->
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 animate-in fade-in slide-in-from-top-4 duration-1000">
-      <div class="space-y-4">
-        <div class="flex items-center gap-2 text-brand/80">
-        </div>
+      <div class="space-y-2">
         <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-foreground flex items-center gap-3 font-sans">
           我的歌单
         </h1>
-        <p class="text-foreground/40 text-sm">管理你的私人音乐收藏与 AI 氛围空间</p>
+        <p class="text-foreground/50 font-serif italic text-sm max-w-md">管理你的私人音乐收藏与 AI 氛围空间</p>
       </div>
     </div>
 
@@ -165,8 +166,9 @@ const handlePlayPlaylist = (playlist: Playlist) => {
               <div class="aspect-square rounded-xl bg-foreground/5 border border-foreground/10 overflow-hidden relative group">
                 <img 
                   v-if="newPlaylist.coverUrl" 
-                  :src="newPlaylist.coverUrl" 
+                  :src="newPlaylist.coverUrl || defaultCover" 
                   class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                  @error="onImageError"
                 />
                 <div v-else class="w-full h-full flex items-center justify-center">
                   <Plus :size="24" class="text-foreground/20" />

@@ -1,11 +1,25 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { 
-  Play, MoreHorizontal, ChevronRight
+  Play, MoreHorizontal, ChevronRight, ListMusic, Plus
 } from 'lucide-vue-next'
 import { usePlayerStore } from '@/stores/player'
 import { useDynamicTheme } from '@/composables/useDynamicTheme'
 import SongCardSkeleton from '@/components/SongCardSkeleton.vue'
+import { getRecommendedPlaylists, getMyPlaylists, addSongToPlaylist } from '@/api/playlist'
+import { getRecommendedSongs, getSongs } from '@/api/song'
+import type { Playlist, Song } from '@/api/types'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
+  DropdownMenuPortal
+} from '@/components/ui/dropdown-menu'
+import { toast } from 'vue-sonner'
 
 const playerStore = usePlayerStore()
 const { currentThemeColor } = useDynamicTheme()
@@ -16,49 +30,67 @@ const hoverColor = ref('')
 
 const moods = ['全部', '放松', '专注', '运动', '派对', '伤感', '甜蜜']
 
-const discoveryPlaylists = [
-  { 
-    id: 'd1', title: "浮光掠影", 
-    desc: "捕捉都市霓虹下的微光氛围", 
-    img: "https://images.unsplash.com/photo-1493225255756-d9584f8606e9?q=80&w=800",
-    color: "#FF3366", tags: ["电子", "城市"]
-  },
-  { 
-    id: 'd2', title: "旷野之息", 
-    desc: "在大自然中寻找声音的根基", 
-    img: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?q=80&w=800",
-    color: "#10B981", tags: ["民谣", "自然"]
-  },
-  { 
-    id: 'd3', title: "赛博脉动", 
-    desc: "解码未来的电子节拍", 
-    img: "https://images.unsplash.com/photo-1605810230434-7631ac76ec81?q=80&w=800",
-    color: "#8B5CF6", tags: ["EDM", "合成器"]
-  },
-  { 
-    id: 'd4', title: "深海沉溺", 
-    desc: "感受水面下的寂静律动", 
-    img: "https://images.unsplash.com/photo-1551244072-5d12893278ab?q=80&w=800",
-    color: "#3B82F6", tags: ["Ambient", "后摇"]
-  },
-  { 
-    id: 'd5', title: "复古金曲", 
-    desc: "穿梭回 80 年代的黄金岁月", 
-    img: "https://images.unsplash.com/photo-1459749411177-042180ce673c?q=80&w=800",
-    color: "#F59E0B", tags: ["流行", "怀旧"]
-  },
-  { 
-    id: 'd6', title: "极简主义", 
-    desc: "纯粹旋律带来的呼吸空间", 
-    img: "https://images.unsplash.com/photo-1514525253361-bee8718a300c?q=80&w=800",
-    color: "#6B7280", tags: ["古典", "极简"]
+const discoveryPlaylists = ref<any[]>([])
+const recommendedSongs = ref<Song[]>([])
+const myPlaylists = ref<Playlist[]>([])
+
+const fetchDiscoveryData = async (mood: string = '全部') => {
+  try {
+    isLoading.value = true
+    const genre = mood === '全部' ? undefined : mood
+    
+    // 如果是“全部”，拉取推荐；如果是特定流派，拉取特定流派歌曲
+    const [playlistRes, songRes, myPlaylistRes] = await Promise.all([
+      getRecommendedPlaylists(10),
+      genre ? getSongs({ genre, page: 1, limit: 12 }) : getRecommendedSongs(6),
+      getMyPlaylists()
+    ])
+    
+    if (playlistRes.code === 200) {
+      discoveryPlaylists.value = playlistRes.data.map((p: any) => ({
+        id: p.id,
+        title: p.name,
+        desc: p.description,
+        img: p.coverUrl,
+        color: 'var(--brand-pink)',
+        tags: p.tags || []
+      }))
+    }
+    
+    if (songRes.code === 200) {
+      // getSongs 返回的是 { records, total }，getRecommendedSongs 直接返回 List
+      recommendedSongs.value = (songRes.data.records || songRes.data) as Song[]
+    }
+
+    if (myPlaylistRes.code === 200) {
+      myPlaylists.value = myPlaylistRes.data
+    }
+  } catch (err) {
+    console.error('Failed to fetch discovery data:', err)
+  } finally {
+    isLoading.value = false
   }
-]
+}
+
+const handleAddSongToPlaylist = async (playlistId: string, songId: string) => {
+  try {
+    const res = await addSongToPlaylist(playlistId, songId)
+    if (res.code === 200) {
+      toast.success('已添加到歌单')
+    }
+  } catch (err) {
+    toast.error('添加失败')
+  }
+}
+
+const defaultCover = 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=1000&auto=format&fit=crop'
+const onImageError = (e: Event) => {
+  const target = e.target as HTMLImageElement
+  target.src = defaultCover
+}
 
 onMounted(() => {
-  setTimeout(() => {
-    isLoading.value = false
-  }, 800)
+  fetchDiscoveryData()
 })
 
 const handlePlay = (playlist: any) => {
@@ -95,6 +127,7 @@ const handleLeave = () => {
         <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-foreground flex items-center gap-3 font-sans">
           发现
         </h1>
+        <p class="text-foreground/50 font-serif italic text-sm max-w-md">探索未知频率，遇见下一次心动。</p>
       </div>
 
 
@@ -103,11 +136,11 @@ const handleLeave = () => {
         <button 
           v-for="mood in moods" 
           :key="mood"
-          @click="activeMood = mood"
+          @click="() => { activeMood = mood; fetchDiscoveryData(mood); }"
           :class="[
             'px-4 py-1.5 rounded-full text-xs font-medium transition-all duration-500 whitespace-nowrap',
             activeMood === mood 
-              ? 'bg-brand text-foreground shadow-brand scale-105' 
+              ? 'bg-brand text-white shadow-md scale-105' 
               : 'bg-foreground/5 text-foreground/40 hover:bg-foreground/10 hover:text-foreground'
           ]"
         >
@@ -136,7 +169,8 @@ const handleLeave = () => {
         >
 
           <!-- Playlist Card -->
-          <div class="relative aspect-square rounded-xl overflow-hidden shadow-2xl transition-all duration-700 group-hover:-translate-y-1.5 group-hover:scale-[1.02]">
+          <div class="relative aspect-square rounded-2xl overflow-hidden shadow-2xl transition-all duration-700 group-hover:-translate-y-1 group-hover:shadow-[0_20px_40px_rgba(0,0,0,0.4)] border border-foreground/5 group-hover:border-foreground/20"
+               style="isolation: isolate; -webkit-mask-image: -webkit-radial-gradient(white, black); mask-image: radial-gradient(white, black);">
             <img 
               :src="item.img" 
               :alt="item.title"
@@ -144,39 +178,49 @@ const handleLeave = () => {
               class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
             />
 
-            
-            <!-- Overlay -->
-            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-end p-6">
+            <!-- 变暗遮罩 and 悬浮播放按钮 -->
+            <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 pointer-events-none"></div>
+
+            <!-- Overlay for Play Button -->
+            <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center p-6 pointer-events-none group-hover:pointer-events-auto">
               <button 
                 @click="handlePlay(item)"
-                class="w-14 h-14 rounded-full bg-white text-black flex items-center justify-center shadow-2xl transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 delay-100 hover:scale-110 active:scale-95"
+                class="w-12 h-12 md:w-14 md:h-14 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/20 text-white flex items-center justify-center shadow-2xl transform scale-90 group-hover:scale-100 transition-all duration-300 hover:scale-110 active:scale-95"
               >
-                <Play :size="24" fill="currentColor" />
+                <Play :size="24" fill="currentColor" class="ml-1" />
               </button>
             </div>
 
             <!-- Tags -->
-             <div class="absolute top-4 left-4 flex gap-2">
+            <div class="absolute top-3 left-3 flex gap-2 z-10">
                <span 
                  v-for="tag in item.tags" 
                  :key="tag"
-                 class="px-3 py-1 bg-black/40 backdrop-blur-md rounded-full text-[10px] text-white border border-white/20"
+                 class="px-2 py-0.5 bg-black/40 backdrop-blur-md rounded-md text-[10px] font-mono font-bold text-white border border-white/10"
                >
                  {{ tag }}
                </span>
-             </div>
-          </div>
+            </div>
 
-          <!-- Info -->
-          <div class="space-y-0.5 px-0.5">
-            <h3 class="text-base font-bold text-foreground group-hover:text-brand transition-colors duration-300 font-sans">
-              {{ item.title }}
-            </h3>
-            <p class="text-[12px] text-foreground/60 line-clamp-1 font-serif italic">
-              {{ item.desc }}
-            </p>
-          </div>
+            <!-- 右上角添加歌单按钮 -->
+            <button @click.stop="toast.info('收藏歌单功能即将上线')"
+              class="absolute top-3 right-3 p-1.5 rounded-full backdrop-blur-md bg-black/20 hover:bg-black/40 text-white transition-all z-20 opacity-0 group-hover:opacity-100 hover:scale-110 active:scale-95"
+              title="添加到我的歌单"
+            >
+              <Plus class="w-4 h-4 transition-colors" stroke-width="2.5" />
+            </button>
 
+            <!-- 底部内嵌信息条 -->
+            <div class="absolute bottom-0 inset-x-0 p-3 pt-8 pointer-events-none flex flex-col justify-end text-left transition-all duration-300 z-10">
+              <h3 class="text-white font-bold tracking-wide text-sm md:text-[15px] truncate drop-shadow-md group-hover:text-brand transition-colors pointer-events-auto" :title="item.title">
+                {{ item.title }}
+              </h3>
+              <!-- 描述按照发现页的字体风格统一 (font-serif italic) -->
+              <p class="text-white/70 text-[11px] md:text-xs mt-0.5 line-clamp-1 drop-shadow-sm pointer-events-auto font-serif italic">
+                {{ item.desc }}
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -194,23 +238,47 @@ const handleLeave = () => {
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div 
-            v-for="i in 4" 
-            :key="i"
+            v-for="song in recommendedSongs" 
+            :key="song.id"
             class="flex items-center gap-4 p-3 rounded-xl hover:bg-foreground/5 transition-all duration-300 group cursor-pointer border border-transparent hover:border-foreground/5"
           >
-            <div class="w-16 h-16 rounded-lg overflow-hidden bg-foreground/5 relative">
-              <img :src="`https://picsum.photos/seed/${i+50}/200`" loading="lazy" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all" />
+            <div @click="playerStore.play(song)" class="w-16 h-16 rounded-lg overflow-hidden bg-foreground/5 relative flex-shrink-0">
+              <img :src="song.coverUrl || defaultCover" @error="onImageError" loading="lazy" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all" />
               <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 bg-black/20 transition-opacity">
                 <Play :size="16" fill="white" />
               </div>
             </div>
-             <div class="flex-1 min-w-0">
-               <p class="font-bold text-base truncate group-hover:text-brand transition-colors">午后的一场雨</p>
-               <p class="text-xs text-foreground/60 mt-0.5">Lofi / Chill</p>
+             <div @click="playerStore.play(song)" class="flex-1 min-w-0">
+               <p class="font-bold text-base truncate group-hover:text-brand transition-colors">{{ song.title }}</p>
+               <p class="text-xs text-foreground/60 mt-0.5 font-serif italic">{{ song.artist }}</p>
              </div>
-            <button class="opacity-0 group-hover:opacity-100 p-2 text-foreground/50 hover:text-foreground transition-opacity">
-              <MoreHorizontal :size="18" />
-            </button>
+            
+            <DropdownMenu>
+              <DropdownMenuTrigger as-child>
+                <button class="opacity-0 group-hover:opacity-100 p-2 text-foreground/50 hover:text-foreground transition-opacity">
+                  <MoreHorizontal :size="18" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" class="bg-background/80 backdrop-blur-xl border-foreground/10 text-foreground">
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger class="gap-2 cursor-pointer focus:bg-brand/10 focus:text-brand">
+                    <Plus :size="14" /> 添加到歌单
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuPortal>
+                    <DropdownMenuSubContent class="bg-background/80 backdrop-blur-xl border-foreground/10 text-foreground min-w-[180px]">
+                      <DropdownMenuItem 
+                        v-for="p in myPlaylists" 
+                        :key="p.id"
+                        @click="handleAddSongToPlaylist(p.id, song.id)"
+                        class="gap-2 cursor-pointer focus:bg-brand/10 focus:text-brand"
+                      >
+                        <ListMusic :size="14" /> {{ p.name }}
+                      </DropdownMenuItem>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuPortal>
+                </DropdownMenuSub>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </div>

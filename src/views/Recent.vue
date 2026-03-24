@@ -5,34 +5,50 @@ import {
   Trash2, Share2, ListMusic
 } from 'lucide-vue-next'
 import { usePlayerStore } from '@/stores/player'
+import { getPlayHistory, clearPlayHistory, removePlayHistory } from '@/api/history'
+import { toggleFavoriteSong } from '@/api/song'
+import { toast } from 'vue-sonner'
+import type { Song } from '@/api/types'
 
 const playerStore = usePlayerStore()
+const historyItems = ref<any[]>([])
 const isLoading = ref(true)
 
-// --- Mock History Data ---
-const historyGroups = [
-  {
-    label: '今天',
-    items: [
-      { id: 'h1', title: '晴天', artist: '周杰伦', time: '10:24', cover: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=200', musicUrl: '' },
-      { id: 'h2', title: '悬溺', artist: '葛东琪', time: '09:15', cover: 'https://images.unsplash.com/photo-1514525253361-bee8718a300c?q=80&w=200', musicUrl: '' },
-      { id: 'h3', title: '午后的一场雨', artist: 'Lofi Chill', time: '08:45', cover: 'https://picsum.photos/seed/51/200', musicUrl: '' },
-    ]
-  },
-  {
-    label: '昨天',
-    items: [
-      { id: 'h4', title: '夜曲', artist: '周杰伦', time: '18:50', cover: 'https://images.unsplash.com/photo-1493225255756-d9584f8606e9?q=80&w=200', musicUrl: '' },
-      { id: 'h5', title: '独立之声', artist: '告五人', time: '14:20', cover: 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?q=80&w=200', musicUrl: '' },
-    ]
+const fetchHistory = async () => {
+  try {
+    isLoading.value = true
+    const res = await getPlayHistory()
+    if (res.code === 200) {
+      historyItems.value = res.data.list || []
+    }
+  } catch (err) {
+    console.error('Failed to fetch history:', err)
+  } finally {
+    isLoading.value = false
   }
-]
+}
+
+const handleClearHistory = async () => {
+  try {
+    const res = await clearPlayHistory()
+    if (res.code === 200) {
+      toast.success('历史记录已清空')
+      historyItems.value = []
+    }
+  } catch (err) {
+    toast.error('操作失败')
+  }
+}
+
+const defaultCover = 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=1000&auto=format&fit=crop'
+const onImageError = (e: Event) => {
+  const target = e.target as HTMLImageElement
+  target.src = defaultCover
+}
 
 
 onMounted(() => {
-  setTimeout(() => {
-    isLoading.value = false
-  }, 600)
+  fetchHistory()
 })
 
 const handlePlay = (item: any) => {
@@ -45,6 +61,30 @@ const handlePlay = (item: any) => {
     musicUrl: ''
   })
 }
+
+const handleToggleFavorite = async (item: any) => {
+  if (!item.song) return
+  try {
+    item.song.isFavorited = !item.song.isFavorited
+    const res = await toggleFavoriteSong(item.song.id)
+    if (res.code !== 200) throw new Error(res.message)
+  } catch (err) {
+    item.song.isFavorited = !item.song.isFavorited
+    toast.error('操作失败')
+  }
+}
+
+const handleRemoveHistory = async (item: any) => {
+  try {
+    const res = await removePlayHistory(item.id)
+    if (res.code === 200) {
+      toast.success('已删除记录')
+      historyItems.value = historyItems.value.filter(h => h.id !== item.id)
+    }
+  } catch (err) {
+    toast.error('删除失败')
+  }
+}
 </script>
 
 <template>
@@ -53,15 +93,14 @@ const handlePlay = (item: any) => {
     <!-- Header -->
     <div class="flex items-end justify-between pb-6">
       <div class="space-y-2">
-        <div class="flex items-center gap-2 text-brand/80">
-        </div>
         <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-foreground flex items-center gap-3 font-sans">
           历史记录
         </h1>
+        <p class="text-foreground/50 font-serif italic text-sm max-w-md">每一次驻足，都是时光留下的回响。</p>
       </div>
 
       
-      <button class="flex items-center gap-2 px-4 py-2 bg-foreground/10 hover:bg-foreground/15 rounded-full transition-all text-xs text-foreground/70 hover:text-foreground border border-foreground/10">
+      <button @click="handleClearHistory" class="flex items-center gap-2 px-4 py-2 bg-foreground/10 hover:bg-foreground/15 rounded-full transition-all text-xs text-foreground/70 hover:text-foreground border border-foreground/10">
         <Trash2 :size="14" />
         <span>清空全部</span>
       </button>
@@ -78,80 +117,60 @@ const handlePlay = (item: any) => {
     </div>
 
     <div v-else class="space-y-10 pb-24">
+      <div class="space-y-1">
+        <div 
+          v-for="(item, index) in historyItems" 
+          :key="item.id"
+          class="group flex items-center gap-4 p-3 rounded-xl hover:bg-foreground/5 transition-all duration-300 relative overflow-hidden"
+        >
+          <!-- Index / Status -->
+          <div class="w-10 text-center text-xs font-mono text-foreground/50 group-hover:text-brand transition-colors">
+            <span class="group-hover:hidden">{{ index + 1 }}</span>
+            <Play :size="14" class="hidden group-hover:inline-block mx-auto" fill="currentColor" />
+          </div>
 
-      <div 
-        v-for="(group, gIndex) in historyGroups" 
-        :key="group.label"
-        class="space-y-6 animate-in fade-in slide-in-from-bottom-6 duration-700"
-        :style="{ animationDelay: `${gIndex * 150}ms` }"
-      >
-        <h2 class="text-[11px] font-bold text-foreground/60 flex items-center gap-3">
-          {{ group.label }}
-          <div class="h-px flex-1 bg-foreground/10"></div>
-        </h2>
+          <!-- Cover -->
+          <div class="w-12 h-12 rounded-lg overflow-hidden bg-foreground/5 shadow-lg group-hover:scale-105 transition-transform duration-500">
+            <img :src="item.song?.coverUrl || defaultCover" @error="onImageError" class="w-full h-full object-cover" />
+          </div>
 
+          <!-- Info -->
+          <div class="flex-1 min-w-0">
+            <h3 class="font-bold text-sm truncate group-hover:text-brand transition-colors font-sans text-foreground">
+              {{ item.song?.title }}
+            </h3>
+            <p class="text-xs text-foreground/70 mt-0.5 font-serif italic">{{ item.song?.artist }}</p>
+          </div>
 
-        <div class="space-y-1">
-          <div 
-            v-for="(item, index) in group.items" 
-            :key="item.id"
-            class="group flex items-center gap-4 p-3 rounded-xl hover:bg-foreground/5 transition-all duration-300 relative overflow-hidden"
-          >
+          <!-- Played Time -->
+          <div class="hidden md:flex items-center gap-2 text-xs font-mono text-foreground/50">
+            <Clock :size="12" />
+            <span>{{ new Date(item.playedAt).toLocaleString() }}</span>
+          </div>
 
-            <!-- Index / Status -->
-            <div class="w-10 text-center text-xs font-mono text-foreground/50 group-hover:text-brand transition-colors">
-              <span class="group-hover:hidden">{{ index + 1 }}</span>
-              <Play :size="14" class="hidden group-hover:inline-block mx-auto" fill="currentColor" />
-            </div>
-
-            <!-- Cover -->
-            <div class="w-12 h-12 rounded-lg overflow-hidden bg-foreground/5 shadow-lg group-hover:scale-105 transition-transform duration-500">
-              <img :src="item.cover" class="w-full h-full object-cover" />
-            </div>
-
-
-            <!-- Info -->
-            <div class="flex-1 min-w-0">
-              <h3 class="font-bold text-sm truncate group-hover:text-brand transition-colors font-sans text-foreground">
-                {{ item.title }}
-              </h3>
-              <p class="text-xs text-foreground/70 mt-0.5">{{ item.artist }}</p>
-            </div>
-
-
-            <!-- Played Time -->
-            <div class="hidden md:flex items-center gap-2 text-xs font-mono text-foreground/50">
-              <Clock :size="12" />
-              <span>{{ item.time }}</span>
-            </div>
-
-            <!-- Actions (Native Feel) -->
-            <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button class="p-2 text-foreground/40 hover:text-foreground hover:bg-foreground/5 rounded-full transition-all">
-                <Heart :size="16" />
+          <!-- Actions -->
+          <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+             <!-- ... existing actions ... -->
+             <button @click.stop="handleToggleFavorite(item)" class="p-2 text-foreground/40 hover:text-brand hover:bg-foreground/5 rounded-full transition-all">
+                <Heart :size="16" :fill="item.song?.isFavorited ? 'currentColor' : 'none'" :class="item.song?.isFavorited ? 'text-brand' : ''" />
               </button>
-              <button class="p-2 text-foreground/40 hover:text-foreground hover:bg-foreground/5 rounded-full transition-all">
-                <ListMusic :size="16" />
-              </button>
-              <button class="p-2 text-foreground/40 hover:text-foreground hover:bg-foreground/5 rounded-full transition-all">
-                <Share2 :size="16" />
-              </button>
-              <button class="p-2 text-foreground/40 hover:text-red-500 hover:bg-red-500/10 rounded-full transition-all">
+              <button @click.stop="handleRemoveHistory(item)" class="p-2 text-foreground/40 hover:text-red-500 hover:bg-red-500/10 rounded-full transition-all ml-1" title="删除该记录">
                 <Trash2 :size="16" />
               </button>
-              <button class="p-2 text-foreground/40 hover:text-foreground hover:bg-foreground/5 rounded-full transition-all ml-1">
-                <MoreHorizontal :size="16" />
-              </button>
-            </div>
-
-
-            <!-- Absolute Click Listener -->
-            <div class="absolute inset-x-0 inset-y-0 cursor-pointer z-0" @click="handlePlay(item)"></div>
           </div>
+
+          <!-- Absolute Click Listener -->
+          <div class="absolute inset-x-0 inset-y-0 cursor-pointer z-0" @click="playerStore.play(item.song)"></div>
         </div>
       </div>
       
-      <!-- List Footer -->
+      <!-- Empty State -->
+      <div v-if="historyItems.length === 0" class="flex flex-col items-center justify-center py-20 gap-4">
+        <div class="w-16 h-16 rounded-full bg-foreground/5 flex items-center justify-center text-foreground/20">
+          <Clock :size="32" />
+        </div>
+        <p class="text-foreground/40 text-sm">暂无播放记录</p>
+      </div>
     </div>
   </div>
 </template>

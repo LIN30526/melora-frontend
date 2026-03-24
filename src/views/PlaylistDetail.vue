@@ -3,12 +3,33 @@ import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { 
   Play, Heart, MoreHorizontal, 
-  ChevronLeft, Share2
+  ChevronLeft, Share2, ChevronUp, ChevronDown
 } from 'lucide-vue-next'
+import { getPlaylistDetail } from '@/api/playlist'
+import { toggleFavoriteSong } from '@/api/song'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { usePlayerStore } from '@/stores/player'
 import { useDynamicTheme } from '@/composables/useDynamicTheme'
 import type { Song, Playlist } from '@/api/types'
+import { updatePlaylist, deletePlaylist, removeSongFromPlaylist, reorderPlaylistSongs } from '@/api/playlist'
+import { toast } from 'vue-sonner'
+import { Music, Pencil, Trash2, X } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
@@ -18,13 +39,9 @@ const { getColorsOnly, setGlobalThemeFromImage, resetTheme } = useDynamicTheme()
 const cardDominantColor = ref('rgba(255, 0, 120, 0.4)')
 const cardAccentColor = ref('rgba(0, 120, 255, 0.3)')
 
-const playlist = ref<Playlist>({
-  id: route.params.id as string,
-  name: '周杰伦经典合集',
-  description: '收录了周杰伦从《JAY》到《最伟大的作品》的所有精选曲目，华语流行巅峰。这不仅仅是一张歌单，更是属于一代人的青春记忆。',
-  coverUrl: 'https://images.unsplash.com/photo-1493225255756-d9584f8606e9?q=80&w=1000&auto=format&fit=crop',
-  songs: []
-})
+const playlist = ref<Playlist | null>(null)
+const songs = ref<Song[]>([])
+const isLoading = ref(true)
 
 const mockSongs: Song[] = [
   { id: '1', title: '晴天', artist: '周杰伦', duration: 269, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17' },
@@ -36,7 +53,7 @@ const mockSongs: Song[] = [
   { id: '7', title: '花海', artist: '周杰伦', duration: 264, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1496293455970-f8581aae0e3c' }
 ]
 
-const songs = ref<Song[]>(mockSongs)
+// const songs = ref<Song[]>(mockSongs)
 const scrollY = ref(0)
 const isStickyHeaderVisible = computed(() => scrollY.value > 400)
 
@@ -44,18 +61,35 @@ const handleScroll = () => {
   scrollY.value = window.scrollY
 }
 
+const fetchPlaylistDetail = async () => {
+  try {
+    isLoading.value = true
+    const res = await getPlaylistDetail(route.params.id as string)
+    if (res.code === 200) {
+      playlist.value = res.data
+      songs.value = res.data.songs || []
+      
+      if (playlist.value.coverUrl) {
+        setGlobalThemeFromImage(playlist.value.coverUrl)
+        try {
+          const colors = await getColorsOnly(playlist.value.coverUrl)
+          cardDominantColor.value = colors.dominant || 'rgba(255, 255, 255, 0.05)'
+          cardAccentColor.value = colors.accent || 'rgba(255, 255, 255, 0.05)'
+        } catch (err) {
+          console.warn('Playlist detail color extraction failed:', err)
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Failed to fetch playlist detail:', err)
+  } finally {
+    isLoading.value = false
+  }
+}
+
 onMounted(async () => {
   window.addEventListener('scroll', handleScroll)
-  if (playlist.value.coverUrl) {
-    setGlobalThemeFromImage(playlist.value.coverUrl)
-    try {
-      const colors = await getColorsOnly(playlist.value.coverUrl)
-      cardDominantColor.value = colors.dominant || 'rgba(255, 255, 255, 0.05)'
-      cardAccentColor.value = colors.accent || 'rgba(255, 255, 255, 0.05)'
-    } catch (err) {
-      console.warn('Playlist detail color extraction failed:', err)
-    }
-  }
+  await fetchPlaylistDetail()
   // 滚动到顶部
   window.scrollTo(0, 0)
 })
@@ -90,10 +124,119 @@ const goBack = () => {
   router.back()
 }
 
+const isEditOpen = ref(false)
+const isDeleteOpen = ref(false)
+const editForm = ref({
+  name: '',
+  description: ''
+})
+
+const handleEdit = () => {
+  if (!playlist.value) return
+  editForm.value = {
+    name: playlist.value.name,
+    description: playlist.value.description || ''
+  }
+  isEditOpen.value = true
+}
+
+const confirmEdit = async () => {
+  if (!playlist.value) return
+  try {
+    const res = await updatePlaylist(playlist.value.id, editForm.value)
+    if (res.code === 200) {
+      toast.success('歌单更新成功')
+      await fetchPlaylistDetail()
+      isEditOpen.value = false
+    }
+  } catch (err) {
+    toast.error('歌单更新失败')
+  }
+}
+
+const confirmDelete = async () => {
+  if (!playlist.value) return
+  try {
+    const res = await deletePlaylist(playlist.value.id)
+    if (res.code === 200) {
+      toast.success('歌单已删除')
+      router.push('/my/playlists')
+    }
+  } catch (err) {
+    toast.error('歌单删除失败')
+  }
+}
+
+const handleRemoveSong = async (songId: string) => {
+  if (!playlist.value) return
+  try {
+    const res = await removeSongFromPlaylist(playlist.value.id, songId)
+    if (res.code === 200) {
+      toast.success('歌曲已移除')
+      await fetchPlaylistDetail()
+    }
+  } catch (err) {
+    toast.error('移除失败')
+  }
+}
+
+const handleMoveUp = async (index: number) => {
+  if (!playlist.value || index <= 0) return
+  const newSongs = [...songs.value]
+  const song = newSongs[index]
+  const prevSong = newSongs[index - 1]
+  if (!song || !prevSong) return
+  
+  // 交换位置
+  newSongs[index - 1] = song
+  newSongs[index] = prevSong
+  
+  try {
+    const songIds = newSongs.map(s => s.id)
+    const res = await reorderPlaylistSongs(playlist.value.id, songIds)
+    if (res.code === 200) {
+      songs.value = newSongs
+      toast.success('顺序已更新')
+    }
+  } catch (err) {
+    toast.error('顺序更新失败')
+  }
+}
+
+const handleMoveDown = async (index: number) => {
+  if (!playlist.value || index >= songs.value.length - 1) return
+  const newSongs = [...songs.value]
+  const song = newSongs[index]
+  const nextSong = newSongs[index + 1]
+  if (!song || !nextSong) return
+  
+  // 交换位置
+  newSongs[index + 1] = song
+  newSongs[index] = nextSong
+  
+  try {
+    const songIds = newSongs.map(s => s.id)
+    const res = await reorderPlaylistSongs(playlist.value.id, songIds)
+    if (res.code === 200) {
+      songs.value = newSongs
+      toast.success('顺序已更新')
+    }
+  } catch (err) {
+    toast.error('顺序更新失败')
+  }
+}
+
 const isLiked = ref(false)
-const handleLike = () => {
+const handleLike = async () => {
+  if (!playlist.value || songs.value.length === 0) return
   isLiked.value = !isLiked.value
-  // 这里未来对接点赞 API
+  toast.info('点赞歌单功能即将上线')
+}
+
+const defaultCover = 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=1000&auto=format&fit=crop'
+const onImageError = (e: Event) => {
+  const target = e.target as HTMLImageElement
+  target.src = defaultCover
 }
 
 const handleShare = () => {
@@ -114,8 +257,8 @@ const handleMore = () => {
       class="fixed top-0 left-0 right-0 h-16 bg-[#0E0A14]/80 backdrop-blur-2xl border-b border-foreground/5 z-50 px-6 flex items-center justify-between transition-all duration-300 pointer-events-none opacity-0 translate-y-[-10px]"
       :class="{ 'opacity-100 translate-y-0 pointer-events-auto': isStickyHeaderVisible }"
     >
-      <div class="flex items-center gap-4 min-w-0">
-        <img :src="playlist.coverUrl" class="w-10 h-10 rounded-lg object-cover shadow-lg" />
+      <div v-if="playlist" class="flex items-center gap-4 min-w-0">
+        <img :src="playlist.coverUrl || defaultCover" @error="onImageError" class="w-10 h-10 rounded-lg object-cover shadow-lg" />
         <div class="flex flex-col min-w-0">
           <h2 class="text-sm font-bold text-foreground truncate">{{ playlist.name }}</h2>
         </div>
@@ -143,13 +286,19 @@ const handleMore = () => {
       <div class="flex flex-col md:flex-row gap-10 md:items-end mb-12 relative">
         <!-- Cover Art -->
         <div class="shrink-0">
-          <div class="w-52 h-52 md:w-56 md:h-56 rounded-3xl overflow-hidden shadow-2xl">
-            <img :src="playlist.coverUrl" :alt="playlist.name" class="w-full h-full object-cover" />
+          <div class="w-52 h-52 md:w-56 md:h-56 rounded-3xl overflow-hidden shadow-2xl bg-foreground/5">
+            <img 
+              v-if="playlist" 
+              :src="playlist.coverUrl || defaultCover" 
+              :alt="playlist.name" 
+              class="w-full h-full object-cover" 
+              @error="onImageError"
+            />
           </div>
         </div>
 
         <!-- Info -->
-        <div class="flex flex-col gap-5 flex-1 pb-2">
+        <div v-if="playlist" class="flex flex-col gap-5 flex-1 pb-2">
           <div class="space-y-3">
             <h1 class="text-3xl md:text-5xl font-black text-foreground tracking-tight leading-tight font-sans">
               {{ playlist.name }}
@@ -157,7 +306,6 @@ const handleMore = () => {
             <p class="text-foreground/40 text-xs md:text-sm max-w-2xl leading-relaxed font-serif italic">
               {{ playlist.description }}
             </p>
-
           </div>
 
           <!-- Actions & Stats -->
@@ -181,19 +329,43 @@ const handleMore = () => {
               >
                 <Share2 class="w-5 h-5" />
               </button>
-              <button 
-                @click="handleMore"
-                class="w-12 h-12 rounded-full flex items-center justify-center hover:bg-foreground/5 text-foreground/30 hover:text-brand transition-all"
-              >
-                <MoreHorizontal class="w-5 h-5" />
-              </button>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                  <button class="w-12 h-12 rounded-full flex items-center justify-center hover:bg-foreground/5 text-foreground/30 hover:text-brand transition-all">
+                    <MoreHorizontal class="w-5 h-5" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" class="bg-background/80 backdrop-blur-xl border-foreground/10 text-foreground">
+                  <DropdownMenuItem @click="handleEdit" class="gap-2 cursor-pointer focus:bg-brand/10 focus:text-brand">
+                    <Pencil :size="14" /> 编辑信息
+                  </DropdownMenuItem>
+                  <DropdownMenuItem @click="isDeleteOpen = true" class="gap-2 cursor-pointer focus:bg-destructive/10 focus:text-destructive text-destructive">
+                    <Trash2 :size="14" /> 删除歌单
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Heavy Frosted Glass Content Container -->
-      <div class="bg-foreground/[0.05] backdrop-blur-[120px] rounded-[2rem] border border-foreground/10 p-4 md:p-6 mb-20 shadow-[0_32px_128px_rgba(0,0,0,0.8)] relative overflow-hidden group/glass">
+      <!-- Empty State -->
+      <div v-if="!isLoading && songs.length === 0" class="flex flex-col items-center justify-center py-24 gap-4 animate-in fade-in zoom-in duration-700">
+        <div class="w-20 h-20 rounded-full bg-foreground/5 flex items-center justify-center text-foreground/20">
+          <Music :size="40" stroke-width="1" />
+        </div>
+        <div class="text-center space-y-1">
+          <p class="text-foreground/60 font-medium">这个歌单还没有歌曲</p>
+          <p class="text-foreground/30 text-xs font-serif italic">去“发现”看看那些动人心弦的旋律吧</p>
+        </div>
+        <Button @click="router.push('/discovery')" variant="outline" class="mt-4 border-foreground/10 text-foreground/60 hover:text-brand hover:border-brand/50 transition-all rounded-full px-8">
+          探索更多
+        </Button>
+      </div>
+
+      <!-- Songs List -->
+      <div v-else class="bg-foreground/[0.04] backdrop-blur-[80px] rounded-[1.5rem] border border-foreground/5 p-3 md:p-5 mb-20 shadow-[0_24px_64px_rgba(0,0,0,0.4)] relative overflow-hidden group/glass">
         <!-- Shine Effect -->
         <div class="absolute inset-0 bg-gradient-to-tr from-white/[0.02] to-transparent pointer-events-none"></div>
         <!-- Subtle Top Highlight -->
@@ -218,8 +390,8 @@ const handleMore = () => {
 
             <!-- Info -->
             <div class="flex items-center gap-5 flex-1 min-w-0">
-              <div class="relative w-12 h-12 rounded-xl overflow-hidden shadow-lg bg-foreground/5">
-                <img :src="song.coverUrl" loading="lazy" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+              <div @click.stop="handlePlaySong(song)" class="relative w-12 h-12 rounded-xl overflow-hidden shadow-lg bg-foreground/5 cursor-pointer">
+                <img :src="song.coverUrl || defaultCover" @error="onImageError" loading="lazy" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
               </div>
               <div class="flex flex-col min-w-0">
                 <span class="text-[15px] font-bold text-foreground/90 truncate group-hover:text-brand transition-colors font-sans">{{ song.title }}</span>
@@ -228,19 +400,76 @@ const handleMore = () => {
 
             </div>
 
-            <!-- Album -->
-            <span class="hidden lg:block text-[12px] text-foreground/10 w-48 truncate group-hover:text-foreground/30 transition-colors font-medium">《周杰伦精选集》</span>
+
 
             <!-- Time & Tools -->
             <div class="flex items-center gap-8">
               <span class="text-[12px] font-mono text-foreground/10 group-hover:text-foreground/40 transition-colors">{{ formatDuration(song.duration) }}</span>
-              <button class="opacity-0 group-hover:opacity-100 p-1 text-foreground/20 hover:text-foreground transition-all">
-                <MoreHorizontal :size="16" />
-              </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                  <button class="opacity-0 group-hover:opacity-100 p-1 text-foreground/20 hover:text-foreground transition-all">
+                    <MoreHorizontal :size="16" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" class="bg-background/80 backdrop-blur-xl border-foreground/10 text-foreground">
+                  <DropdownMenuItem @click="handleMoveUp(index)" :disabled="index === 0" class="gap-2 cursor-pointer focus:bg-brand/10 focus:text-brand">
+                    <ChevronUp :size="14" /> 上移
+                  </DropdownMenuItem>
+                  <DropdownMenuItem @click="handleMoveDown(index)" :disabled="index === songs.length - 1" class="gap-2 cursor-pointer focus:bg-brand/10 focus:text-brand">
+                    <ChevronDown :size="14" /> 下移
+                  </DropdownMenuItem>
+                  <div class="h-px bg-foreground/5 my-1"></div>
+                  <DropdownMenuItem @click="handleRemoveSong(song.id)" class="gap-2 cursor-pointer focus:bg-destructive/10 focus:text-destructive text-destructive">
+                    <Trash2 :size="14" /> 从歌单移除
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </div>
       </div>
+
+      <!-- Edit Dialog -->
+      <Dialog v-model:open="isEditOpen">
+        <DialogContent class="bg-background/60 backdrop-blur-3xl border-foreground/10 text-foreground">
+          <DialogHeader>
+            <DialogTitle>编辑歌单信息</DialogTitle>
+          </DialogHeader>
+          <div class="space-y-4 py-4">
+            <div class="space-y-2">
+              <Label>名称</Label>
+              <Input v-model="editForm.name" class="bg-foreground/5 border-foreground/10" />
+            </div>
+            <div class="space-y-2">
+              <Label>描述</Label>
+              <textarea 
+                v-model="editForm.description"
+                class="min-h-[100px] w-full rounded-md border border-foreground/10 bg-foreground/5 px-3 py-2 text-sm focus:ring-2 focus:ring-brand/50 outline-none resize-none"
+              ></textarea>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" @click="isEditOpen = false">取消</Button>
+            <Button @click="confirmEdit" class="bg-brand text-primary-foreground">确认修改</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <!-- Delete Dialog -->
+      <Dialog v-model:open="isDeleteOpen">
+        <DialogContent class="bg-background/60 backdrop-blur-3xl border-foreground/10 text-foreground">
+          <DialogHeader>
+            <DialogTitle>删除歌单</DialogTitle>
+            <DialogDescription class="text-foreground/40 mt-2">
+              确定要删除这个歌单吗？此操作不可撤销。
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter class="mt-6">
+            <Button variant="ghost" @click="isDeleteOpen = false">取消</Button>
+            <Button @click="confirmDelete" variant="destructive">确认删除</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   </div>
 </template>

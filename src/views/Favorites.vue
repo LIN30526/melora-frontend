@@ -8,6 +8,9 @@ import { usePlayerStore } from '@/stores/player'
 import { useFavoritesStore } from '@/stores/favorites'
 import { useDynamicTheme } from '@/composables/useDynamicTheme'
 import { useVirtualList } from '@vueuse/core'
+import { getMyPlaylists, getPlaylistDetail } from '@/api/playlist'
+import { toggleFavoriteSong } from '@/api/song'
+import { toast } from 'vue-sonner'
 import type { Song } from '@/api/types'
 
 const playerStore = usePlayerStore()
@@ -16,24 +19,33 @@ const { currentThemeColor } = useDynamicTheme()
 
 const isLoading = ref(true)
 
-// --- Mock Data for empty state demo ---
-const mockFavorites: Song[] = [
-  { id: 'fav-1', title: '晴天', artist: '周杰伦', duration: 269, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745' },
-  { id: 'fav-2', title: '夜曲', artist: '周杰伦', duration: 226, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1493225255756-d9584f8606e9' },
-  { id: 'fav-3', title: '七里香', artist: '周杰伦', duration: 299, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1459749411177-042180ce673c' },
-]
+const favoriteSongs = ref<Song[]>([])
+
+const fetchFavorites = async () => {
+  try {
+    isLoading.value = true
+    const res = await getMyPlaylists()
+    if (res.code === 200) {
+      const favPlaylist = res.data.find((p: any) => p.isFavorite)
+      if (favPlaylist) {
+        const detailRes = await getPlaylistDetail(favPlaylist.id)
+        if (detailRes.code === 200) {
+          favoriteSongs.value = detailRes.data.songs || []
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Failed to fetch favorites:', err)
+  } finally {
+    isLoading.value = false
+  }
+}
 
 onMounted(() => {
-  setTimeout(() => {
-    isLoading.value = false
-    // If store is empty, inject mock for demo
-    if (favoritesStore.favoriteSongs.length === 0) {
-      mockFavorites.forEach(s => favoritesStore.toggleFavorite(s))
-    }
-  }, 800)
+  fetchFavorites()
 })
 
-const songs = computed(() => favoritesStore.favoriteSongs)
+const songs = computed(() => favoriteSongs.value)
 
 const { list: virtualSongs, containerProps, wrapperProps } = useVirtualList(
   songs,
@@ -59,6 +71,19 @@ const formatDuration = (seconds: number) => {
   const secs = seconds % 60
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
 }
+
+const handleToggleFavorite = async (song: Song) => {
+  try {
+    const res = await toggleFavoriteSong(song.id)
+    if (res.code === 200) {
+      toast.success('已从收藏中移除')
+      // 乐观更新 UI，提升点击按钮后的反馈速度和体验，不重置滚动条
+      favoriteSongs.value = favoriteSongs.value.filter(s => s.id !== song.id)
+    }
+  } catch (err) {
+    toast.error('操作失败')
+  }
+}
 </script>
 
 <template>
@@ -76,8 +101,8 @@ const formatDuration = (seconds: number) => {
         <div class="space-y-4">
           <div class="flex items-center gap-2 text-brand">
           </div>
-          <div class="space-y-1">
-            <h1 class="text-3xl md:text-5xl font-bold tracking-tight text-foreground font-sans">
+          <div class="space-y-2">
+            <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-foreground flex items-center gap-3 font-sans">
               我的收藏
             </h1>
             <p class="text-foreground/50 font-serif italic text-sm max-w-md">
@@ -148,10 +173,7 @@ const formatDuration = (seconds: number) => {
               </p>
             </div>
 
-            <!-- Album/Genre (Secondary) -->
-            <div class="hidden lg:block w-48 truncate text-sm text-foreground/40 font-medium">
-               Selected by Melora
-            </div>
+
 
             <!-- Time -->
             <div class="hidden md:block font-mono text-xs text-foreground/40 group-hover:text-foreground/60 transition-colors">
@@ -159,18 +181,26 @@ const formatDuration = (seconds: number) => {
             </div>
 
             <!-- Actions -->
-            <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10 relative">
               <button 
-                @click="favoritesStore.removeFavorite(item.data.id)"
+                @click.stop="handleToggleFavorite(item.data)"
                 class="p-2.5 text-brand hover:bg-brand/10 rounded-full transition-all"
                 title="取消收藏"
               >
                 <Heart :size="18" fill="currentColor" />
               </button>
-              <button class="p-2.5 text-foreground/40 hover:text-foreground hover:bg-foreground/10 rounded-full transition-all">
+              <button 
+                @click.stop="toast.info('添加到歌单功能即将上线')" 
+                class="p-2.5 text-foreground/40 hover:text-foreground hover:bg-foreground/10 rounded-full transition-all"
+                title="添加到歌单"
+              >
                 <ListMusic :size="18" />
               </button>
-              <button class="p-2.5 text-foreground/40 hover:text-foreground hover:bg-foreground/10 rounded-full transition-all">
+              <button 
+                @click.stop="toast.info('更多歌曲操作即将上线')" 
+                class="p-2.5 text-foreground/40 hover:text-foreground hover:bg-foreground/10 rounded-full transition-all"
+                title="更多操作"
+              >
                 <MoreHorizontal :size="18" />
               </button>
             </div>

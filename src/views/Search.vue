@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { 
   Wind, SlidersHorizontal, ArrowRight, 
@@ -7,16 +7,33 @@ import {
 } from 'lucide-vue-next'
 import FilterTray from '@/components/FilterTray.vue'
 import { useAppStore } from '@/stores/app'
+import { usePlayerStore } from '@/stores/player'
+import { search, advancedSearch } from '@/api/search'
+import { toggleFavoriteSong } from '@/api/song'
+import PlaylistCard from '@/components/PlaylistCard.vue'
+import { toast } from 'vue-sonner'
 
 const route = useRoute()
 const router = useRouter()
 const appStore = useAppStore()
+const playerStore = usePlayerStore()
 
 const searchQuery = ref((route.query.q as string) || '周杰伦') // Default for demo if none
 const isSearching = ref(false)
 const showFilters = ref(false)
 const activeTab = ref('songs')
-const results = ref<any[]>([])
+const songResults = ref<any[]>([])
+const playlistResults = ref<any[]>([])
+
+const activeFilters = ref<{ genre?: string, bpmMin: number, bpmMax: number }>({
+  bpmMin: 60,
+  bpmMax: 180
+})
+
+const handleFilterChange = (filters: { genre?: string, bpmMin: number, bpmMax: number }) => {
+  activeFilters.value = filters
+  performSearch(searchQuery.value)
+}
 
 const tabs = [
   { id: 'songs', label: '歌曲' },
@@ -28,18 +45,7 @@ const tabs = [
 ]
 
 // 模拟数据生成 (基于用户提供的图二：周杰伦)
-const mockSongs = [
-  { id: 1, title: '晴天', artist: '周杰伦', album: '叶惠美', coverUrl: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17', duration: 269, isVip: true, isHq: true, musicUrl: '' },
-  { id: 2, title: '青花瓷', artist: '周杰伦', album: '我很忙', coverUrl: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f', duration: 239, isVip: true, isHq: true, musicUrl: '' },
-  { id: 3, title: '爱你没差', artist: '周杰伦', album: '十二新作', coverUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe', duration: 280, isVip: true, isHq: true, musicUrl: '' },
-  { id: 4, title: '稻香', artist: '周杰伦', album: '魔杰座', coverUrl: 'https://images.unsplash.com/photo-1534732806146-b3bf32171b48', duration: 223, isVip: true, isHq: true, musicUrl: '' },
-  { id: 5, title: '七里香', artist: '周杰伦', album: '七里香', coverUrl: 'https://images.unsplash.com/photo-1459749411177-042180ce673c', duration: 299, isVip: true, isHq: true, musicUrl: '' },
-  { id: 6, title: '雨下一整晚', artist: '周杰伦', album: '跨时代', coverUrl: 'https://images.unsplash.com/photo-1493225255756-d9584f8606e9', duration: 256, isVip: true, isHq: true, musicUrl: '' },
-  { id: 7, title: '枫', artist: '周杰伦', album: '十一月的萧邦', coverUrl: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745', duration: 275, isVip: true, isHq: true, musicUrl: '' },
-  { id: 8, title: '明明就', artist: '周杰伦', album: '十二新作', coverUrl: 'https://images.unsplash.com/photo-1514525253344-99a312f5a09c', duration: 260, isVip: true, isHq: true, musicUrl: '' },
-  { id: 9, title: '搁浅', artist: '周杰伦', album: '七里香', coverUrl: 'https://images.unsplash.com/photo-1453090927415-5f45085b65c0', duration: 240, isVip: true, isHq: true, musicUrl: '' },
-  { id: 10, title: '花海', artist: '周杰伦', album: '魔杰座', coverUrl: 'https://images.unsplash.com/photo-1496293455970-f8581aae0e3c', duration: 264, isVip: true, isHq: true, musicUrl: '' }
-]
+// Removed mockSongs, now fetching from API
 
 
 const formatDuration = (seconds: number) => {
@@ -49,26 +55,85 @@ const formatDuration = (seconds: number) => {
 }
 
 const performSearch = async (query: string) => {
-  if (!query.trim()) {
-    results.value = []
+  if (!query.trim() && !showFilters.value) {
+    songResults.value = []
+    playlistResults.value = []
     return
   }
   
   // 保存到搜索历史
-  appStore.addSearchHistory(query)
+  if (query.trim()) {
+    appStore.addSearchHistory(query)
+  }
   
   isSearching.value = true
-  // 模拟搜索延迟
-  await new Promise(r => setTimeout(r, 1200))
-  
-  // 模拟结果
-  results.value = [...mockSongs].sort(() => Math.random() - 0.5)
-  isSearching.value = false
+  try {
+    let res;
+    // 判断是否需要使用高级搜索：开启筛选面板且过滤条件非默认
+    const isAdvanced = showFilters.value && (
+      activeFilters.value.genre || 
+      activeFilters.value.bpmMin !== 60 || 
+      activeFilters.value.bpmMax !== 180
+    );
+
+    if (isAdvanced) {
+      res = await advancedSearch({
+        genre: activeFilters.value.genre,
+        bpmMin: activeFilters.value.bpmMin,
+        bpmMax: activeFilters.value.bpmMax,
+        page: 1,
+        size: 20
+      })
+    } else {
+      // 映射 Tab 到 API 端点需要的 type
+      let type: 'song' | 'playlist' | 'all' = 'song'
+      if (activeTab.value === 'playlists') type = 'playlist'
+      if (activeTab.value === 'all') type = 'all'
+
+      res = await search({
+        q: query || '周杰伦',
+        type: type,
+        page: 1,
+        limit: 20
+      })
+    }
+    
+    if (res.code === 200 && res.data) {
+      songResults.value = res.data.songs?.list || []
+      playlistResults.value = res.data.playlists?.list || []
+    }
+  } catch (err: any) {
+    console.error('Search failed:', err)
+    toast.error('搜索请求失败，请检查网络或后端状态')
+    songResults.value = []
+    playlistResults.value = []
+  } finally {
+    isSearching.value = false
+  }
   
   // 更新 URL 且不刷新页面
-  if (route.query.q !== query) {
+  if (query.trim() && route.query.q !== query) {
     router.replace({ path: '/search', query: { q: query } })
   }
+}
+
+const handleToggleFavorite = async (song: any) => {
+  try {
+    // 乐观更新 UI
+    song.isFavorited = !song.isFavorited
+    const res = await toggleFavoriteSong(song.id)
+    if (res.code !== 200) {
+      throw new Error(res.message)
+    }
+  } catch (err) {
+    // 回滚 UI
+    song.isFavorited = !song.isFavorited
+    toast.error('操作失败')
+  }
+}
+
+const handlePlaySong = (song: any) => {
+  playerStore.play(song)
 }
 
 const vibeBubbles = [
@@ -79,6 +144,10 @@ onMounted(() => {
   if (searchQuery.value) {
     performSearch(searchQuery.value)
   }
+})
+
+watch(() => activeTab.value, () => {
+  performSearch(searchQuery.value)
 })
 
 watch(() => route.query.q, (newQ) => {
@@ -94,7 +163,7 @@ watch(() => route.query.q, (newQ) => {
     <!-- Header Area (Redesigned based on Fig 2) -->
     <div class="flex flex-col gap-8 pt-4">
       <!-- Artist Profile & Banner -->
-      <div v-if="searchQuery === '周杰伦' || results.length > 0" class="flex items-center justify-between gap-8 animate-in fade-in duration-500">
+      <div v-if="searchQuery === '周杰伦' || songResults.length > 0 || playlistResults.length > 0" class="flex items-center justify-between gap-8 animate-in fade-in duration-500">
         <div class="flex items-center gap-6">
           <div class="w-20 h-20 rounded-full overflow-hidden border-2 border-foreground/10 shadow-2xl">
             <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&q=80&w=200" alt="Artist" class="w-full h-full object-cover" />
@@ -130,7 +199,7 @@ watch(() => route.query.q, (newQ) => {
       </div>
 
       <!-- Action Buttons -->
-      <div v-if="results.length > 0 || isSearching" class="flex items-center gap-4">
+      <div v-if="songResults.length > 0 || playlistResults.length > 0 || isSearching" class="flex items-center gap-4">
         <button class="flex items-center gap-2 px-6 py-2 rounded-full bg-brand text-primary-foreground text-[12px] font-bold hover:scale-105 transition-all shadow-lg shadow-brand/20">
           <Play class="w-3.5 h-3.5" fill="currentColor" />
           <span>播放</span>
@@ -151,11 +220,11 @@ watch(() => route.query.q, (newQ) => {
 
       <!-- Advanced Filter Tray -->
       <div v-if="showFilters" class="w-full animate-in slide-in-from-top-4 duration-500">
-        <FilterTray />
+        <FilterTray @change="handleFilterChange" />
       </div>
 
       <!-- Welcome / Suggestions Area -->
-      <div v-if="results.length === 0 && !isSearching && !searchQuery" class="flex flex-col items-center text-center gap-8 py-[10vh]">
+      <div v-if="songResults.length === 0 && playlistResults.length === 0 && !isSearching && !searchQuery" class="flex flex-col items-center text-center gap-8 py-[10vh]">
         <div class="space-y-3">
           <h1 class="text-4xl font-serif italic text-foreground/90">探索与发现</h1>
           <p class="text-foreground/40 max-w-md text-sm leading-relaxed tracking-wide font-sans font-medium">
@@ -181,18 +250,18 @@ watch(() => route.query.q, (newQ) => {
       <div v-for="i in 8" :key="i" class="h-12 w-full animate-pulse bg-foreground/5 rounded-xl"></div>
     </div>
 
-    <div v-else-if="results.length > 0" class="w-full flex flex-col pt-4">
-      <!-- Table Header -->
-
+    <!-- Song Results List -->
+    <div v-else-if="activeTab === 'songs' && songResults.length > 0" class="w-full flex flex-col pt-4">
       <div class="flex flex-col gap-0.5">
         <div 
-          v-for="song in results" 
+          v-for="song in songResults" 
           :key="song.id"
-          class="group grid grid-cols-[2.5fr_1fr_1.5fr_120px] gap-6 items-center px-4 py-3 rounded-xl hover:bg-foreground/[0.03] transition-colors duration-150 cursor-default transform-gpu"
+          @dblclick="handlePlaySong(song)"
+          class="group grid grid-cols-[2.5fr_1fr_1.5fr_120px] gap-6 items-center px-4 py-3 rounded-xl hover:bg-foreground/[0.03] transition-colors duration-150 cursor-pointer transform-gpu"
         >
           <!-- Song Info -->
           <div class="flex items-center gap-4 min-w-0">
-            <div class="relative w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-foreground/5 shadow-sm">
+            <div @click.stop="handlePlaySong(song)" class="relative w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-foreground/5 shadow-sm cursor-pointer">
               <img :src="song.coverUrl" :alt="song.title" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy" />
               <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                  <Play class="w-4 h-4 text-foreground" fill="white" />
@@ -206,15 +275,15 @@ watch(() => route.query.q, (newQ) => {
                   <span v-if="song.isHq" class="text-[8px] px-1 py-0.5 rounded-sm bg-brand/10 text-brand/60 border border-foreground/10 font-bold">臻品母带</span>
                 </div>
               </div>
-               <span class="text-[12px] text-foreground/40 truncate mt-0.5">{{ song.artist }}</span>
+               <span class="text-[12px] text-foreground/40 truncate mt-0.5 font-serif italic">{{ song.artist }}</span>
 
             </div>
           </div>
 
           <!-- Interaction -->
           <div class="flex justify-center">
-            <button class="text-foreground/20 hover:text-brand transition-colors">
-              <Heart :size="16" :fill="song.id % 3 === 0 ? 'currentColor' : 'none'" :class="song.id % 3 === 0 ? 'text-brand' : ''" />
+            <button @click.stop="handleToggleFavorite(song)" class="text-foreground/20 hover:text-brand transition-colors">
+              <Heart :size="16" :fill="song.isFavorited ? 'currentColor' : 'none'" :class="song.isFavorited ? 'text-brand' : ''" />
             </button>
           </div>
 
@@ -235,6 +304,17 @@ watch(() => route.query.q, (newQ) => {
       </div>
     </div>
 
+    <!-- Playlist Results Grid -->
+    <div v-else-if="activeTab === 'playlists' && playlistResults.length > 0" class="w-full pt-4">
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+        <PlaylistCard 
+          v-for="playlist in playlistResults" 
+          :key="playlist.id" 
+          :playlist="playlist" 
+        />
+      </div>
+    </div>
+
     <!-- Empty State -->
     <div 
       v-else-if="searchQuery && !isSearching" 
@@ -247,7 +327,7 @@ watch(() => route.query.q, (newQ) => {
       <p class="text-sm text-foreground/40 mb-8">尝试调整搜索词，或使用 AI 引擎生成一段新的氛围。</p>
       
       <button 
-        @click="searchQuery = ''; results = []"
+        @click="searchQuery = ''; songResults = []; playlistResults = []"
         class="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-foreground/5 hover:bg-foreground/10 border border-foreground/10 text-sm text-foreground/60 transition-all hover:text-foreground"
       >
         <Wind class="w-4 h-4" />

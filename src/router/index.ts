@@ -58,6 +58,12 @@ const routes: Array<RouteRecordRaw> = [
     component: () => import('../views/MyPlaylists.vue'),
     meta: { requiresAuth: true }, // 暂时关闭以方便开发验证
   },
+  {
+    path: '/oauth2/callback',
+    name: 'OAuth2Callback',
+    component: () => import('../views/OAuth2Callback.vue'),
+    meta: { requiresAuth: false },
+  },
 ]
 
 const router = createRouter({

@@ -13,8 +13,9 @@ export interface SongListParams {
 
 /**
  * 1. 获取歌曲列表（可分页、筛选）
+ * MyBatis-Plus 分页对象返回的是 records 字段
  */
-export function getSongs(params?: SongListParams): Promise<Result<{ list: Song[], total: number }>> {
+export function getSongs(params?: SongListParams): Promise<Result<{ records: Song[], total: number }>> {
   return request.get('/v1/songs', { params })
 }
 
@@ -39,4 +40,12 @@ export function toggleFavoriteSong(id: string): Promise<Result<any>> {
  */
 export function getSongLyrics(id: string): Promise<Result<any>> {
   return request.get(`/v1/songs/${id}/lyrics`)
+}
+
+/**
+ * 5. 获取推荐歌曲
+ * @param limit 限制数量
+ */
+export function getRecommendedSongs(limit: number = 10): Promise<Result<any>> {
+  return request.get('/v1/songs/recommended', { params: { limit } })
 }

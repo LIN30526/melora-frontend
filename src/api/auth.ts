@@ -50,3 +50,10 @@ export function logoutApi(): Promise<Result<any>> {
 export function refreshToken(): Promise<Result<LoginResponse>> {
   return request.post('/v1/auth/refresh')
 }
+
+/**
+ * 5. 更新个人资料
+ */
+export function updateProfile(data: { username?: string, avatarUrl?: string }): Promise<Result<any>> {
+  return request.put('/v1/auth/profile', data)
+}

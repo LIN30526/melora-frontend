@@ -46,3 +46,9 @@ export interface LoginResponse {
   expiresAt: number    // Token 的过期时间戳（前端依据它来判断何时发生无感刷新）
   user: UserVO         // 登录的用户信息
 }
+
+// 6. 分页视图对象 (VO)
+export interface PageVO<T> {
+  list: T[]
+  total: number
+}

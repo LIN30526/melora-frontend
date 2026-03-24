@@ -1,22 +1,35 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { Badge } from '@/components/ui/badge'
 import { Slider } from '@/components/ui/slider'
 import { Music2, Activity, Filter } from 'lucide-vue-next'
 
 const genres = [
-  'Pop', 'Rock', 'Hip Hop', 'R&B', 'Electronic', 'Jazz', 'Classical', 'Lofi', 'Ambient', 'Ancient'
+  '流行', '摇滚', '嘻哈', 'R&B', '电子', '爵士', '古典', 'Lofi', '氛围', '古风'
 ]
 
 const selectedGenres = ref<string[]>([])
 const bpmRange = ref([60, 180])
+
+const emit = defineEmits<{
+  (e: 'change', filters: { genre?: string, bpmMin: number, bpmMax: number }): void
+}>()
+
+watch([selectedGenres, bpmRange], () => {
+  emit('change', {
+    genre: selectedGenres.value[0], // 目前后端仅支持单一流派
+    bpmMin: bpmRange.value[0] || 0,
+    bpmMax: bpmRange.value[1] || 220
+  })
+}, { deep: true })
 
 const toggleGenre = (genre: string) => {
   const index = selectedGenres.value.indexOf(genre)
   if (index > -1) {
     selectedGenres.value.splice(index, 1)
   } else {
-    selectedGenres.value.push(genre)
+    // 强制单选以适配后端 current impl
+    selectedGenres.value = [genre]
   }
 }
 </script>
@@ -30,13 +43,13 @@ const toggleGenre = (genre: string) => {
     <div class="flex items-center justify-between px-2 relative z-10">
       <div class="flex items-center gap-2">
         <Filter class="w-4 h-4 text-brand drop-shadow-[0_0_8px_rgba(255,0,85,0.4)]" />
-        <span class="text-xs font-mono tracking-widest uppercase text-foreground/40">Advanced Filtering</span>
+        <span class="text-xs font-mono tracking-widest uppercase text-foreground/40">高级筛选</span>
       </div>
       <button 
         @click="selectedGenres = []; bpmRange = [60, 180]"
         class="text-[10px] text-foreground/30 hover:text-brand transition-all uppercase tracking-widest font-bold hover:scale-105"
       >
-        Reset
+        重置
       </button>
     </div>
 
@@ -44,7 +57,7 @@ const toggleGenre = (genre: string) => {
     <div class="flex flex-col gap-3 relative z-10">
       <div class="flex items-center gap-2 px-2">
         <Music2 class="w-3.5 h-3.5 text-foreground/30" />
-        <span class="text-[11px] font-bold text-foreground/60 uppercase tracking-tight">Genres / 流派</span>
+        <span class="text-[11px] font-bold text-foreground/60 uppercase tracking-tight">流派</span>
       </div>
       <div class="flex flex-wrap gap-2">
         <Badge
@@ -66,7 +79,7 @@ const toggleGenre = (genre: string) => {
       <div class="flex items-center justify-between px-2">
         <div class="flex items-center gap-2">
           <Activity class="w-3.5 h-3.5 text-foreground/30" />
-          <span class="text-[11px] font-bold text-foreground/60 uppercase tracking-tight">Tempo / BPM</span>
+          <span class="text-[11px] font-bold text-foreground/60 uppercase tracking-tight">节奏 / BPM</span>
         </div>
         <div class="px-2 py-0.5 rounded-md bg-brand/10 border border-brand/20">
           <span class="text-[11px] font-mono font-bold text-brand">{{ bpmRange[0] }} - {{ bpmRange[1] }}</span>
@@ -81,8 +94,8 @@ const toggleGenre = (genre: string) => {
           class="relative flex items-center select-none touch-none w-full h-5"
         />
         <div class="flex justify-between mt-3 px-1 text-[9px] font-mono tracking-tighter uppercase text-foreground/20">
-          <span>Ambient (40)</span>
-          <span>Turbo (220)</span>
+          <span>氛围 (40)</span>
+          <span>极速 (220)</span>
         </div>
       </div>
     </div>

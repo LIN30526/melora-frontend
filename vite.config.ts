@@ -23,7 +23,11 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
-      '/oauth2': {
+      '/avatars': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '/covers': {
         target: 'http://localhost:8080',
         changeOrigin: true,
       },

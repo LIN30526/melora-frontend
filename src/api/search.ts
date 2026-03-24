@@ -8,6 +8,19 @@ export interface SearchParams {
   type?: 'song' | 'playlist' | 'all'  // song: 歌曲, playlist: 歌单, all: 全部
 }
 
+export interface AdvancedSearchParams {
+  genre?: string
+  bpmMin?: number
+  bpmMax?: number
+  key?: string
+  page?: number
+  size?: number
+}
+
+/**
+ * 搜索结果结构
+ * MyBatis-Plus 分页返回的是 records，但 VO 层包装后变成了 list
+ */
 export interface SearchResult {
   songs: { list: Song[], total: number }
   playlists?: { list: Playlist[], total: number }
@@ -19,4 +32,12 @@ export interface SearchResult {
  */
 export function search(params: SearchParams): Promise<Result<SearchResult>> {
   return request.get('/v1/search', { params })
+}
+
+/**
+ * 2. 高级搜索
+ * 基于多条件组合过滤：BPM, 调性
+ */
+export function advancedSearch(params: AdvancedSearchParams): Promise<Result<SearchResult>> {
+  return request.get('/v1/search/advanced', { params })
 }

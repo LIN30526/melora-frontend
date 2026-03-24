@@ -10,7 +10,6 @@ const props = defineProps<{
 }>()
 
 const isHovered = ref(false)
-const isFavorite = ref(false) // 模拟收藏状态
 const cardDominantColor = ref('rgba(255, 255, 255, 0.1)')
 const cardAccentColor = ref('rgba(255, 255, 255, 0.1)')
 const glowStyle = computed(() => ({
@@ -47,57 +46,50 @@ const handlePlay = (e: Event) => {
 
 const toggleFavorite = (e: Event) => {
   e.stopPropagation()
-  isFavorite.value = !isFavorite.value
   emit('toggleFavorite', props.song)
 }
 </script>
 
 <template>
-  <div class="relative group rounded-2xl cursor-pointer isolate" @mouseenter="isHovered = true"
-    @mouseleave="isHovered = false">
-    <!-- 弥散发光底层 (Ambient Glow) -->
-    <div
-      class="absolute inset-2 md:inset-4 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-700 -z-10 blur-xl md:blur-2xl"
-      :style="glowStyle"></div>
+  <div class="group/card cursor-pointer flex flex-col gap-3 isolate transition-all" @mouseenter="isHovered = true"
+    @mouseleave="isHovered = false" @click="handlePlay">
 
-    <!-- 卡片主体 (Glassmorphism) -->
+    <!-- 卡片图像主体 -->
     <div
-      class="glass-card rounded-2xl p-2.5 md:p-3 transition-all duration-300 group-hover:border-foreground/20 group-hover:bg-foreground/5 flex flex-col gap-2.5">
+      class="aspect-square relative rounded-2xl overflow-hidden bg-foreground/5 border border-foreground/10 group-hover/card:border-foreground/20 transition-all duration-500 shadow-sm group-hover/card:shadow-xl group-hover/card:-translate-y-1">
+      
+      <!-- 背景图像 -->
+      <div 
+        class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover/card:scale-110" 
+        :style="{ backgroundImage: `url('${song.coverUrl || 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17'}')` }"
+      ></div>
 
-      <!-- 封面区域 (降低加载时的阴影浓度，避免视觉污点) -->
+      <!-- 悬浮播放按钮层 (带微弱背景压暗) -->
       <div
-        class="relative w-full aspect-square rounded-xl overflow-hidden shadow-black/20 shadow-lg group-hover:shadow-black/40 group-hover:shadow-2xl transition-all duration-500">
-        <img :src="song.coverUrl || 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17'" :alt="song.title"
-          loading="lazy" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-
-        <!-- 悬浮播放按钮层 (Glass Blur) -->
-        <div
-          class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center backdrop-blur-[2px]"
-          @click="handlePlay">
-          <button
-            class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-foreground/10 hover:bg-foreground/20 hover:scale-105 backdrop-blur-md border border-foreground/20 text-foreground flex items-center justify-center transition-all shadow-2xl">
-            <Play class="w-4 h-4 md:w-5 md:h-5 ml-0.5" fill="currentColor" />
-          </button>
-        </div>
-
-        <!-- 右上角收藏按钮 -->
-        <button @click="toggleFavorite"
-          class="absolute top-2 right-2 p-1.5 rounded-full backdrop-blur-md bg-black/20 hover:bg-black/40 text-foreground transition-all z-10">
-          <Heart class="w-3.5 h-3.5 transition-colors"
-            :class="isFavorite ? 'text-brand fill-brand' : 'text-foreground/70 hover:text-foreground'" />
+        class="absolute inset-0 bg-black/0 group-hover/card:bg-black/20 transition-colors duration-300 flex items-center justify-center pointer-events-none group-hover/card:pointer-events-auto">
+        <button
+          class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/20 hover:bg-white/30 hover:scale-105 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all shadow-xl opacity-0 group-hover/card:opacity-100 scale-90 group-hover/card:scale-100">
+          <Play class="w-4 h-4 md:w-5 md:h-5 ml-0.5" fill="currentColor" />
         </button>
       </div>
 
-      <!-- 信息区域 -->
-      <div class="flex flex-col gap-0.5 px-0.5">
-        <h3 class="text-foreground font-semibold text-xs md:text-sm truncate" :title="song.title">
+      <!-- 右上角收藏按钮 (Hover显示) -->
+      <button @click.stop="toggleFavorite"
+        class="absolute top-3 right-3 p-1.5 rounded-full backdrop-blur-md bg-black/20 hover:bg-black/40 text-white transition-all z-10"
+        :class="song.isFavorited ? 'opacity-100' : 'opacity-0 group-hover/card:opacity-100'">
+        <Heart class="w-4 h-4 transition-colors"
+          :class="song.isFavorited ? 'text-brand fill-brand' : 'text-white/90 hover:text-white'" />
+      </button>
+
+      <!-- 底部内嵌信息条 -->
+      <div class="absolute bottom-0 inset-x-0 p-3 pointer-events-none flex flex-col justify-end text-left transition-all duration-300 z-10">
+        <h3 class="text-white font-bold tracking-wide text-sm md:text-[15px] truncate drop-shadow-md group-hover/card:text-brand transition-colors pointer-events-auto" :title="song.title">
           {{ song.title }}
         </h3>
-        <p class="text-foreground/50 text-[10px] md:text-xs truncate">
+        <p class="text-white/70 text-[11px] md:text-xs mt-0.5 truncate drop-shadow-sm pointer-events-auto font-serif italic">
           {{ song.artist || 'Unknown Artist' }}
         </p>
       </div>
-
     </div>
   </div>
 </template>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Authenticating...</title>
+  <style>
+    body {
+      background-color: #12091a;
+      color: #fff;
+      font-family: sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .spinner {
+      border: 4px solid rgba(255, 255, 255, 0.1);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border-left-color: #fca5a5;
+      animation: spin 1s linear infinite;
+      margin-right: 15px;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="spinner"></div>
+  <p>登录成功，正在返回...</p>
+  <script>
+    // 解析 URL 参数
+    const params = new URLSearchParams(window.location.search);
+    const accessToken = params.get('accessToken');
+    const expiresAt = params.get('expiresAt');
+
+    if (window.opener) {
+      // 发送 Token 消息给主应用窗口
+      window.opener.postMessage({
+        type: 'OAUTH_SUCCESS',
+        accessToken: accessToken,
+        expiresAt: Number(expiresAt)
+      }, window.location.origin);
+      
+      // 关掉自己（弹窗）
+      window.close();
+    } else {
+      document.body.innerHTML = "请手动关闭此窗口并刷新主页面。";
+    }
+  </script>
+</body>
+</html>

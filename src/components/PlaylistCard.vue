@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { Play } from 'lucide-vue-next'
+import { Play, Plus } from 'lucide-vue-next'
 import { ref, onMounted, computed } from 'vue'
 import { useDynamicTheme } from '@/composables/useDynamicTheme'
 import type { Playlist } from '@/api/types'
+import { usePlayerStore } from '@/stores/player'
+import { toast } from 'vue-sonner'
 
 const props = defineProps<{
   playlist: Playlist
@@ -69,6 +71,12 @@ const handlePlay = (e: Event) => {
 const handleClick = () => {
   emit('click', props.playlist)
 }
+
+const defaultCover = 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=1000&auto=format&fit=crop'
+const onImageError = (e: Event) => {
+  const target = e.target as HTMLImageElement
+  target.src = defaultCover
+}
 </script>
 
 <template>
@@ -91,49 +99,57 @@ const handleClick = () => {
       :style="glowStyle"
     ></div>
 
-    <!-- 卡片主体 (Glassmorphism) -->
+    <!-- 卡片主体 (变为边到边的大图片设计) -->
     <div 
-      class="glass-card rounded-2xl p-2.5 md:p-3.5 border transition-all duration-300 group-hover:border-foreground/20 group-hover:bg-foreground/5 flex flex-col gap-3 h-full shadow-xl"
+      class="aspect-square relative rounded-2xl overflow-hidden bg-foreground/5 transition-all duration-500 shadow-md group-hover:shadow-2xl border border-foreground/5 group-hover:border-foreground/20"
       :style="{
-        transform: `translateZ(20px)`
+        transform: `translateZ(20px)`,
+        isolation: 'isolate',
+        WebkitMaskImage: '-webkit-radial-gradient(white, black)',
+        maskImage: 'radial-gradient(white, black)'
       }"
     >
       
-      <!-- 封面区域 -->
-      <div class="relative w-full aspect-square rounded-xl overflow-hidden shadow-black/40 shadow-2xl group-hover:shadow-black/60 transition-all duration-500">
-        <img 
-          :src="playlist.coverUrl || 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17'" 
-          :alt="playlist.name" 
-          loading="lazy"
-          class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-        />
+      <!-- 背景图像 -->
+      <div 
+        class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" 
+        :style="{ backgroundImage: `url('${playlist.coverUrl || defaultCover}')` }"
+      ></div>
         
-        <!-- 悬浮播放按钮层 -->
-        <div 
-          class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center backdrop-blur-[2px]"
-          @click="handlePlay"
-        >
-          <button class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-brand/80 hover:bg-brand hover:scale-110 backdrop-blur-md border border-foreground/20 text-primary-foreground flex items-center justify-center transition-all shadow-2xl">
-            <Play class="w-4 h-4 md:w-5 md:h-5 ml-0.5" fill="currentColor" />
-          </button>
-        </div>
+      <!-- 悬浮播放按钮层和变暗遮罩 -->
+      <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 pointer-events-none"></div>
 
-        <!-- 左上角曲目数标识 -->
-        <div class="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-black/40 backdrop-blur-md border border-foreground/10 text-[9px] font-mono font-bold text-foreground/90">
-          {{ playlist.songs?.length || 0 }} TRKS
-        </div>
+      <div 
+        class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none group-hover:pointer-events-auto"
+        @click="handlePlay"
+      >
+        <button class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/20 hover:bg-white/30 hover:scale-105 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all shadow-xl opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100">
+          <Play class="w-4 h-4 md:w-5 md:h-5 ml-0.5" fill="currentColor" />
+        </button>
       </div>
 
-      <!-- 信息区域 -->
-      <div class="flex flex-col gap-1 px-0.5 pb-0.5">
-        <h3 class="text-foreground font-bold text-sm md:text-base truncate group-hover:text-brand transition-colors" :title="playlist.name">
+      <!-- 左上角曲目数标识 -->
+      <div class="absolute top-3 left-3 bg-black/40 backdrop-blur-md px-2 py-0.5 rounded-md border border-white/10 group-hover:border-white/30 transition-colors z-10">
+        <span class="text-[10px] font-mono font-bold text-white shadow-sm">{{ playlist.songs?.length || 0 }} TRACKS</span>
+      </div>
+
+      <!-- 右上角添加歌单按钮 -->
+      <button @click.stop="toast.info('收藏歌单功能即将上线')"
+        class="absolute top-3 right-3 p-1.5 rounded-full backdrop-blur-md bg-black/20 hover:bg-black/40 text-white transition-all z-20 opacity-0 group-hover:opacity-100 hover:scale-110 active:scale-95"
+        title="添加到我的歌单"
+      >
+        <Plus class="w-4 h-4 transition-colors" stroke-width="2.5" />
+      </button>
+
+      <!-- 底部内嵌信息条 -->
+      <div class="absolute bottom-0 inset-x-0 p-3 pointer-events-none flex flex-col justify-end text-left transition-all duration-300 z-10">
+        <h3 class="text-white font-bold tracking-wide text-sm md:text-[15px] truncate drop-shadow-md group-hover:text-brand transition-colors pointer-events-auto" :title="playlist.name">
           {{ playlist.name }}
         </h3>
-        <p class="text-foreground/50 text-[10px] md:text-xs line-clamp-2 leading-relaxed group-hover:text-foreground/70 transition-colors font-serif italic">
+        <p class="text-white/70 text-[11px] md:text-xs mt-0.5 truncate drop-shadow-sm pointer-events-auto font-serif italic">
           {{ playlist.description || 'No description available' }}
         </p>
       </div>
-
     </div>
   </div>
 </template>

@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import { Heart, Play, Activity, Flame, TrendingUp, TrendingDown, Minus } from 'lucide-vue-next'
+import { Heart, Play, Activity, Flame, TrendingUp, TrendingDown, Minus, Plus } from 'lucide-vue-next'
 import SongCard from '@/components/SongCard.vue'
 import SongCardSkeleton from '@/components/SongCardSkeleton.vue'
 import type { Song } from '@/api/types'
 import { usePlayerStore } from '@/stores/player'
+import { getRecommendedSongs, toggleFavoriteSong } from '@/api/song'
+import { getRecommendedPlaylists } from '@/api/playlist'
+import { toast } from 'vue-sonner'
+import type { Playlist } from '@/api/types'
 
 const playerStore = usePlayerStore()
 const currentSlide = ref(0)
@@ -33,16 +37,7 @@ const carouselSlides = [
   }
 ]
 
-const recommendedPlaylists = [
-  { title: "华语金曲 2000s", desc: "经典华流岁月合集，首首都是回忆", img: "https://images.unsplash.com/photo-1516280440614-37939bbacd81?q=80&w=600&auto=format&fit=crop", trackCount: 128 },
-  { title: "深夜华语 R&B", desc: "陶喆、方大同的微醺之夜", img: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=600&auto=format&fit=crop", trackCount: 56 },
-  { title: "独立流行乐团", desc: "年轻世代的态度与声音", img: "https://images.unsplash.com/photo-1524368535928-5b5e00ddc76b?q=80&w=600&auto=format&fit=crop", trackCount: 42 },
-  { title: "治愈系纯净女声", desc: "睡前放松的首选歌单", img: "https://images.unsplash.com/photo-1484755560615-a4c64e778a6c?q=80&w=600&auto=format&fit=crop", trackCount: 89 },
-  { title: "赛博朋克 2077 原声", desc: "夜之城的脉搏，霓虹狂欢", img: "https://images.unsplash.com/photo-1605810230434-7631ac76ec81?q=80&w=600&auto=format&fit=crop", trackCount: 35 },
-  { title: "国风电子 / EDM", desc: "传统乐器与现代合成器的碰撞", img: "https://images.unsplash.com/photo-1514525253361-bee8718a300c?q=80&w=600&auto=format&fit=crop", trackCount: 64 },
-  { title: "公路旅行电音", desc: "驾驶沿途风景的心跳节拍", img: "https://images.unsplash.com/photo-1493225255756-d9584f8606e9?q=80&w=600&auto=format&fit=crop", trackCount: 45 },
-  { title: "摇滚巅峰现场", desc: "伍佰、五月天万人合唱的震撼", img: "https://images.unsplash.com/photo-1459749411177-042180ce673c?q=80&w=600&auto=format&fit=crop", trackCount: 92 },
-]
+const recommendedPlaylists = ref<Playlist[]>([])
 
 const topCharts = [
   { rank: "01", title: "夜曲", artist: "周杰伦", trend: "up", isNew: false, cover: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=200&auto=format&fit=crop" },
@@ -54,19 +49,32 @@ const topCharts = [
   { rank: "07", title: "想见你", artist: "八三夭", trend: "same", isNew: false, cover: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=200&auto=format&fit=crop" },
 ]
 
-const recommendedSongs: Song[] = [
-  { id: '1', title: '夜曲', artist: '周杰伦', duration: 226, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=400&auto=format&fit=crop' },
-  { id: '2', title: '悬溺', artist: '葛东琪', duration: 198, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1514525253361-bee8718a300c?q=80&w=400&auto=format&fit=crop' },
-  { id: '3', title: '诀爱', artist: '詹雯婷', duration: 254, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1493225255756-d9584f8606e9?q=80&w=400&auto=format&fit=crop' },
-  { id: '4', title: '乌梅子酱', artist: '李荣浩', duration: 243, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1459749411177-042180ce673c?q=80&w=400&auto=format&fit=crop' },
-  { id: '5', title: '孤勇者', artist: '陈奕迅', duration: 256, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=400&auto=format&fit=crop' },
-]
+const recommendedSongs = ref<Song[]>([])
+
+const fetchHomeData = async () => {
+  isLoading.value = true
+  try {
+    const [songsRes, playlistsRes] = await Promise.all([
+      getRecommendedSongs(10),
+      getRecommendedPlaylists(5)
+    ])
+
+    if (songsRes.code === 200) {
+      recommendedSongs.value = songsRes.data.records || songsRes.data || []
+    }
+    if (playlistsRes.code === 200) {
+      recommendedPlaylists.value = playlistsRes.data || []
+    }
+  } catch (err) {
+    console.error('Failed to fetch home data:', err)
+    toast.error('获取首页推荐失败')
+  } finally {
+    isLoading.value = false
+  }
+}
 
 onMounted(() => {
-  // 模拟加载数据
-  setTimeout(() => {
-    isLoading.value = false
-  }, 600)
+  fetchHomeData()
 
   timer = setInterval(() => {
     currentSlide.value = (currentSlide.value + 1) % carouselSlides.length
@@ -106,6 +114,22 @@ const handlePlayChartTrack = (track: any) => {
   // 如果当前队列不包含这首歌，可以考虑加入队列
   if (!playerStore.playlist.find(s => s.id === song.id)) {
     playerStore.playlist.push(song)
+  }
+}
+
+const handleToggleFavorite = async (song: Song) => {
+  try {
+    const res = await toggleFavoriteSong(song.id)
+    if (res.code === 200) {
+      song.isFavorited = !song.isFavorited
+      if (song.isFavorited) {
+        toast.success(`已将《${song.title}》添加到我喜欢的音乐`)
+      } else {
+        toast.success(`已取消收藏《${song.title}》`)
+      }
+    }
+  } catch (e) {
+    toast.error('操作失败，请重试')
   }
 }
 </script>
@@ -188,24 +212,24 @@ const handlePlayChartTrack = (track: any) => {
               @click="handlePlayChartTrack(track)"
               class="flex items-center gap-4 p-2.5 rounded-2xl transition-all duration-300 group cursor-pointer hover:bg-foreground/5 border border-transparent hover:pl-4 hover:border-l-[var(--brand-pink)]/30 hover:bg-foreground/[0.02]"
             >
-              <!-- 排名数字代替原有状态，更有榜单感 -->
-              <div class="w-6 shrink-0 text-center">
-                <span class="font-black text-[15px] italic drop-shadow-md transition-colors" :class="i < 3 ? 'text-brand' : 'text-foreground/50 group-hover:text-foreground/70'">{{ track.rank }}</span>
+              <!-- 排名数字放大，更强的视觉冲击力 -->
+              <div class="w-8 shrink-0 text-center">
+                <span class="font-black text-[18px] md:text-[20px] italic drop-shadow-sm transition-colors" :class="i < 3 ? 'text-brand' : 'text-foreground/40 group-hover:text-foreground/60'">{{ track.rank }}</span>
               </div>
               
-              <div class="relative w-10 h-10 rounded-xl overflow-hidden shrink-0 shadow-lg group-hover:shadow-[0_0_15px_rgba(255,255,255,0.15)] transition-shadow">
+              <div class="relative w-10 h-10 rounded-xl overflow-hidden shrink-0 shadow-lg group-hover:shadow-[0_0_15px_rgba(255,255,255,0.15)] transition-shadow border border-foreground/5">
                 <img :src="track.cover" :alt="track.title" loading="lazy" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity group-hover:scale-105 duration-500" />
-                <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 backdrop-blur-[1px]">
-                  <Play fill="white" :size="12" />
+                <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 backdrop-blur-[1px] bg-black/20">
+                  <Play fill="white" stroke="white" :size="14" class="ml-0.5" />
                 </div>
               </div>
 
               <div class="flex-1 min-w-0 flex flex-col justify-center">
                 <div class="flex items-center gap-2">
-                  <span class="text-[13px] tracking-wide font-bold text-foreground/90 group-hover:text-brand transition-colors truncate">{{ track.title }}</span>
-                  <span v-if="track.isNew" class="text-[8px] font-bold px-1.5 py-0.5 rounded-sm bg-brand/20 text-brand border border-brand/30">NEW</span>
+                  <span class="text-[14px] tracking-wide font-extrabold text-foreground group-hover:text-brand transition-colors truncate">{{ track.title }}</span>
+                  <span v-if="track.isNew" class="text-[8px] font-bold px-1.5 py-0.5 rounded-sm bg-brand/10 text-brand border border-brand/20">NEW</span>
                 </div>
-                <span class="text-[10px] font-mono text-foreground/60 group-hover:text-foreground/80 transition-colors truncate mt-0.5">{{ track.artist }}</span>
+                <span class="text-[11px] text-foreground/50 font-medium group-hover:text-foreground/70 transition-colors truncate mt-0.5 font-serif italic">{{ track.artist }}</span>
               </div>
 
               <div class="shrink-0 flex items-center justify-center w-6 opacity-60 group-hover:opacity-100 transition-opacity">
@@ -248,7 +272,8 @@ const handlePlayChartTrack = (track: any) => {
                 v-for="song in recommendedSongs" 
                 :key="song.id" 
                 :song="song"
-                @play="handlePlaySong" 
+                @play="handlePlaySong"
+                @toggleFavorite="handleToggleFavorite"
               />
             </template>
           </transition-group>
@@ -268,31 +293,45 @@ const handlePlayChartTrack = (track: any) => {
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6 md:gap-8 pb-12">
-          <div v-for="(playlist, i) in recommendedPlaylists" :key="i" class="group/card cursor-pointer flex flex-col gap-4">
-            <!-- 卡片容器强化景深和多层投影 -->
-            <div class="aspect-[4/3] relative rounded-2xl overflow-hidden bg-[#16111D] border border-foreground/10 group-hover/card:border-foreground/20 transition-all duration-500 shadow-xl group-hover/card:shadow-[0_20px_40px_rgba(0,0,0,0.8)] group-hover/card:-translate-y-2">
+          <div v-for="(playlist, i) in recommendedPlaylists" :key="i" class="group/card cursor-pointer isolate relative h-full">
+            <!-- 卡片容器强化景深 -->
+            <div class="aspect-[4/3] relative rounded-2xl overflow-hidden bg-foreground/5 border border-foreground/10 group-hover/card:border-foreground/20 transition-all duration-500 shadow-sm group-hover/card:shadow-xl group-hover/card:-translate-y-1" @click="$router.push(`/playlist/${playlist.id}`)">
               <div 
-                class="absolute inset-0 bg-cover bg-center opacity-[0.4] group-hover/card:scale-110 group-hover/card:opacity-[0.7] transition-all duration-700" 
-                :style="{ backgroundImage: `url('${playlist.img}')` }"
+                class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover/card:scale-110" 
+                :style="{ backgroundImage: `url('${playlist.coverUrl || 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17'}')` }"
               ></div>
-              <div class="absolute inset-0 bg-gradient-to-t from-[#0E0A14] via-[#0E0A14]/40 to-transparent group-hover/card:opacity-40 transition-opacity duration-500"></div>
+              <div class="absolute inset-0 bg-black/0 group-hover/card:bg-black/20 transition-colors duration-500 pointer-events-none"></div>
               
-              <div class="absolute bottom-4 right-4 translate-y-6 opacity-0 group-hover/card:translate-y-0 group-hover/card:opacity-100 transition-all duration-500 ease-out">
+              <div class="absolute inset-0 opacity-0 group-hover/card:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none group-hover/card:pointer-events-auto">
                 <button 
                   @click.stop="handlePlayPlaylist(playlist)"
-                  class="w-12 h-12 glass-card bg-foreground/10 backdrop-blur-md rounded-full flex items-center justify-center text-primary-foreground shadow-2xl hover:scale-110 hover:bg-brand transition-all duration-300"
+                  class="w-12 h-12 rounded-full bg-white/20 hover:bg-white/30 hover:scale-105 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all shadow-xl opacity-0 group-hover/card:opacity-100 scale-90 group-hover/card:scale-100"
                 >
                   <Play fill="currentColor" :size="20" class="ml-1" />
                 </button>
               </div>
               
-              <div class="absolute top-4 left-4 bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-md border border-foreground/10 group-hover/card:border-foreground/30 transition-colors">
-                <span class="text-[10px] font-mono font-bold text-foreground shadow-sm">{{ playlist.trackCount }} TRACKS</span>
+              <div class="absolute top-3 left-3 bg-black/40 backdrop-blur-md px-2 py-0.5 rounded-md border border-white/10 group-hover/card:border-white/30 transition-colors">
+                <span class="text-[10px] font-mono font-bold text-white shadow-sm">{{ playlist.songs?.length || 0 }} TRACKS</span>
               </div>
-            </div>
-            <div class="px-1 transform transition-transform duration-300 group-hover/card:translate-x-1">
-              <h3 class="font-bold text-[15px] tracking-wide text-foreground group-hover/card:text-brand transition-colors truncate drop-shadow-md">{{ playlist.title }}</h3>
-              <p class="text-[11px] text-foreground/60 mt-1.5 truncate group-hover/card:text-foreground/80 transition-colors">{{ playlist.desc }}</p>
+
+              <!-- 右上角添加歌单按钮 -->
+              <button @click.stop="toast.info('收藏歌单功能即将上线')"
+                class="absolute top-3 right-3 p-1.5 rounded-full backdrop-blur-md bg-black/20 hover:bg-black/40 text-white transition-all z-20 opacity-0 group-hover/card:opacity-100 hover:scale-110 active:scale-95"
+                title="添加到我的歌单"
+              >
+                <Plus class="w-4 h-4 transition-colors" stroke-width="2.5" />
+              </button>
+
+              <!-- 底部内嵌信息条 -->
+              <div class="absolute bottom-0 inset-x-0 p-3 pointer-events-none flex flex-col justify-end text-left transition-all duration-300 z-10">
+                <h3 class="text-white font-bold tracking-wide text-sm md:text-[15px] truncate drop-shadow-md group-hover/card:text-brand transition-colors pointer-events-auto" :title="playlist.name">
+                  {{ playlist.name }}
+                </h3>
+                <p class="text-white/70 text-[11px] md:text-xs mt-0.5 truncate drop-shadow-sm pointer-events-auto font-serif italic">
+                  {{ playlist.description || 'No description available' }}
+                </p>
+              </div>
             </div>
           </div>
         </div>
