@@ -17,7 +17,7 @@ export const getPlaylistDetail = (id: string) => {
 }
 
 // 创建歌单
-export const createPlaylist = (data: { name: string; description?: string }) => {
+export const createPlaylist = (data: { name: string; description?: string; coverUrl?: string }) => {
   return request.post<any, Result<Playlist>>('/v1/playlists', data)
 }
 

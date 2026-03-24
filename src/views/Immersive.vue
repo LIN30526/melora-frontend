@@ -8,10 +8,10 @@ import {
 import { usePlayerStore } from '@/stores/player'
 import { useDynamicTheme } from '@/composables/useDynamicTheme'
 import { useAudioVisualizer } from '@/composables/useAudioVisualizer'
-import LyricsOverlay from '@/components/LyricsOverlay.vue'
-import PlayQueueSheet from '@/components/PlayQueueSheet.vue'
 import Visualizer from '@/components/Visualizer.vue'
+import { useAppStore } from '@/stores/app'
 
+const appStore = useAppStore()
 const router = useRouter()
 const playerStore = usePlayerStore()
 const { currentThemeColor, currentAccentColor } = useDynamicTheme()
@@ -113,7 +113,10 @@ const handleProgressChange = (e: Event) => {
 <template>
   <div 
     v-if="isVisible"
-    class="fixed inset-0 z-[90] bg-[#0E0A14] text-white flex flex-col overflow-hidden select-none animate-in fade-in duration-700"
+    :class="[
+      'fixed inset-0 z-[90] flex flex-col overflow-hidden select-none animate-in fade-in duration-700 transition-colors duration-1000',
+      appStore.theme === 'light' ? 'bg-[#fcfcfd] text-[#1A1A1A]' : 'bg-[#0E0A14] text-white'
+    ]"
     @mousemove="handleMouseMove"
   >
     <!-- Background Ambient Glow (还原回最初的纯净设计) -->
@@ -131,10 +134,12 @@ const handleProgressChange = (e: Event) => {
       :class="showControls ? 'opacity-100' : 'opacity-0'"
     >
       <div class="text-center pt-8">
-        <h2 class="text-2xl md:text-3xl font-bold tracking-tight text-white/95 font-sans">
+        <h2 class="text-2xl md:text-3xl font-bold tracking-tight font-sans transition-colors duration-1000"
+          :class="appStore.theme === 'light' ? 'text-black/90' : 'text-white/95'">
           {{ playerStore.currentSong?.title || '未在播放' }}
         </h2>
-        <p class="text-[12px] text-white/40 mt-1.5 font-serif italic tracking-[0.15em] uppercase antialiased">
+        <p class="text-[12px] mt-1.5 font-serif italic tracking-[0.15em] uppercase antialiased transition-colors duration-1000"
+          :class="appStore.theme === 'light' ? 'text-black/30' : 'text-white/40'">
           {{ playerStore.currentSong?.artist }}
         </p>
       </div>
@@ -158,7 +163,8 @@ const handleProgressChange = (e: Event) => {
           :class="{ 'paused': !playerStore.isPlaying }"
           :style="{ transform: `scale(${beatScale})` }"
         >
-           <div class="w-full h-full rounded-full border border-white/10 p-1.5 bg-black/40 backdrop-blur-sm">
+           <div class="w-full h-full rounded-full border border-white/10 p-1.5 backdrop-blur-sm"
+             :class="appStore.theme === 'light' ? 'bg-black/5 border-black/5' : 'bg-black/40 border-white/10'">
              <div class="w-full h-full rounded-full overflow-hidden shadow-2xl relative">
                <img 
                  :src="playerStore.currentSong?.coverUrl || 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17'" 
@@ -187,7 +193,7 @@ const handleProgressChange = (e: Event) => {
       <div class="max-w-3xl mx-auto space-y-6">
         <!-- Minimal Progress -->
         <div class="space-y-3">
-          <div class="relative h-[2px] w-full bg-white/5 rounded-full group/progress cursor-pointer">
+          <div class="relative h-[2px] w-full bg-foreground/10 rounded-full group/progress cursor-pointer overflow-visible">
             <input 
               type="range"
               :value="progress"
@@ -195,15 +201,17 @@ const handleProgressChange = (e: Event) => {
               class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
             />
             <div 
-              class="absolute inset-y-0 left-0 bg-brand/80 transition-all duration-100"
+              class="absolute inset-y-0 left-0 bg-brand/80 transition-all duration-100 rounded-full"
               :style="{ width: `${progress}%` }"
             ></div>
+            <!-- Progress Knob -->
             <div 
-              class="absolute top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full shadow-lg translate-x-[-50%] opacity-0 group-hover/progress:opacity-100 transition-opacity"
+              class="absolute top-1/2 -translate-y-1/2 w-3 h-3 bg-brand rounded-full shadow-brand translate-x-[-50%] opacity-0 group-hover/progress:opacity-100 transition-opacity"
               :style="{ left: `${progress}%` }"
             ></div>
           </div>
-          <div class="flex justify-between text-[9px] font-mono font-bold text-white/20 tracking-[0.2em]">
+          <div class="flex justify-between text-[9px] font-mono font-bold tracking-[0.2em]"
+            :class="appStore.theme === 'light' ? 'text-black/20' : 'text-white/20'">
             <span>{{ formatTime(playerStore.currentTime) }}</span>
             <span>{{ formatTime(playerStore.duration) }}</span>
           </div>
@@ -212,33 +220,34 @@ const handleProgressChange = (e: Event) => {
         <!-- Compact Controls -->
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-6">
-            <button class="text-white/20 hover:text-white/60 transition-colors">
+            <button class="transition-colors" :class="appStore.theme === 'light' ? 'text-black/20 hover:text-black/60' : 'text-white/20 hover:text-white/60'">
               <Shuffle :size="16" />
             </button>
-            <button class="text-white/20 hover:text-white/60 transition-colors">
+            <button class="transition-colors" :class="appStore.theme === 'light' ? 'text-black/20 hover:text-black/60' : 'text-white/20 hover:text-white/60'">
               <Repeat :size="16" />
             </button>
           </div>
 
           <div class="flex items-center gap-10">
-            <button @click="playerStore.prevTrack" class="text-white/40 hover:text-white transition-all transform active:scale-90">
+            <button @click="playerStore.prevTrack" class="transition-all transform active:scale-90" :class="appStore.theme === 'light' ? 'text-black/40 hover:text-black' : 'text-white/40 hover:text-white'">
               <SkipBack :size="24" fill="currentColor" />
             </button>
             <button 
               @click="playerStore.togglePlay" 
-              class="w-14 h-14 rounded-full bg-white/90 text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-xl"
+              class="w-14 h-14 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-xl"
+              :class="appStore.theme === 'light' ? 'bg-black text-white' : 'bg-white text-black'"
             >
-              <component :is="playerStore.isPlaying ? Pause : Play" :size="24" fill="black" />
+              <component :is="playerStore.isPlaying ? Pause : Play" :size="24" fill="currentColor" />
             </button>
-            <button @click="playerStore.nextTrack" class="text-white/40 hover:text-white transition-all transform active:scale-90">
+            <button @click="playerStore.nextTrack" class="transition-all transform active:scale-90" :class="appStore.theme === 'light' ? 'text-black/40 hover:text-black' : 'text-white/40 hover:text-white'">
               <SkipForward :size="24" fill="currentColor" />
             </button>
           </div>
 
           <div class="flex items-center gap-3 group/vol w-24 justify-end">
-            <Volume2 :size="16" class="text-white/20 group-hover/vol:text-white/40 transition-colors" />
-            <div class="flex-1 h-[2px] bg-white/5 rounded-full overflow-hidden relative">
-               <div class="absolute inset-y-0 left-0 bg-white/40" :style="{ width: `${playerStore.volume * 100}%` }"></div>
+            <Volume2 :size="16" class="transition-colors" :class="appStore.theme === 'light' ? 'text-black/20 group-hover/vol:text-black/40' : 'text-white/20 group-hover/vol:text-white/40'" />
+            <div class="flex-1 h-[2px] bg-foreground/10 rounded-full overflow-hidden relative">
+               <div class="absolute inset-y-0 left-0 bg-brand/50" :style="{ width: `${playerStore.volume * 100}%` }"></div>
             </div>
           </div>
         </div>

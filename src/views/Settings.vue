@@ -69,13 +69,21 @@ const handleAvatarChange = async (event: Event) => {
     try {
       const res = await uploadAvatar(file)
       if (res.code === 200) {
-        avatarUrl.value = res.data.url
-        if (userStore.userInfo) {
-          userStore.userInfo.avatarUrl = res.data.url
-          // 实时保存到后端
-          await updateProfile({ avatarUrl: res.data.url })
+        // 兼容旧版后端(返回字符串)和新版后端(返回对象)的差异，使用 as any 避免 TS 类型检查跨界报错
+        const dataAny = res.data as any;
+        const newUrl = (typeof dataAny === 'string') ? dataAny : dataAny?.url;
+        
+        if (newUrl) {
+          avatarUrl.value = newUrl
+          if (userStore.userInfo) {
+            userStore.userInfo.avatarUrl = newUrl
+            // 实时保存到后端
+            await updateProfile({ avatarUrl: newUrl })
+          }
+          toast.success('头像上传成功')
+        } else {
+          toast.error('头像上传失败，未获取到URL')
         }
-        toast.success('头像上传成功')
       }
     } catch (err) {
       toast.error('头像上传失败')

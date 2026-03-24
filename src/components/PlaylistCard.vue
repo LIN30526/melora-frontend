@@ -146,8 +146,8 @@ const onImageError = (e: Event) => {
         <h3 class="text-white font-bold tracking-wide text-sm md:text-[15px] truncate drop-shadow-md group-hover:text-brand transition-colors pointer-events-auto" :title="playlist.name">
           {{ playlist.name }}
         </h3>
-        <p class="text-white/70 text-[11px] md:text-xs mt-0.5 truncate drop-shadow-sm pointer-events-auto font-serif italic">
-          {{ playlist.description || 'No description available' }}
+        <p v-if="playlist.description" class="text-white/70 text-[11px] md:text-xs mt-0.5 truncate drop-shadow-sm pointer-events-auto font-serif italic">
+          {{ playlist.description }}
         </p>
       </div>
     </div>

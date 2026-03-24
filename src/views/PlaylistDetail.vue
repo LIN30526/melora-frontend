@@ -8,6 +8,9 @@ import {
 import { getPlaylistDetail } from '@/api/playlist'
 import { toggleFavoriteSong } from '@/api/song'
 import { Button } from '@/components/ui/button'
+import { useAppStore } from '@/stores/app'
+
+const appStore = useAppStore()
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,8 +31,9 @@ import { usePlayerStore } from '@/stores/player'
 import { useDynamicTheme } from '@/composables/useDynamicTheme'
 import type { Song, Playlist } from '@/api/types'
 import { updatePlaylist, deletePlaylist, removeSongFromPlaylist, reorderPlaylistSongs } from '@/api/playlist'
+import { uploadCover } from '@/api/upload'
 import { toast } from 'vue-sonner'
-import { Music, Pencil, Trash2, X } from 'lucide-vue-next'
+import { Music, Pencil, Trash2, X, Camera } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
@@ -248,6 +252,33 @@ const handleMore = () => {
   // 模拟更多操作逻辑
   console.log('更多操作：编辑、删除、下载等')
 }
+
+const coverInput = ref<HTMLInputElement | null>(null)
+
+const triggerCoverUpload = () => {
+  coverInput.value?.click()
+}
+
+const handleCoverChange = async (event: Event) => {
+  if (!playlist.value) return
+  const file = (event.target as HTMLInputElement).files?.[0]
+  if (file) {
+    try {
+      const res = await uploadCover(playlist.value.id, file)
+      if (res.code === 200) {
+        const dataAny = res.data as any
+        const newUrl = (typeof dataAny === 'string') ? dataAny : dataAny?.url
+        if (newUrl) {
+          playlist.value.coverUrl = newUrl
+          toast.success('封面更新成功')
+          await fetchPlaylistDetail() // 刷新颜色和数据
+        }
+      }
+    } catch (err) {
+      toast.error('封面更新失败')
+    }
+  }
+}
 </script>
 
 <template>
@@ -286,13 +317,26 @@ const handleMore = () => {
       <div class="flex flex-col md:flex-row gap-10 md:items-end mb-12 relative">
         <!-- Cover Art -->
         <div class="shrink-0">
-          <div class="w-52 h-52 md:w-56 md:h-56 rounded-3xl overflow-hidden shadow-2xl bg-foreground/5">
+          <div 
+            class="w-52 h-52 md:w-56 md:h-56 rounded-3xl overflow-hidden shadow-2xl bg-foreground/5 relative group cursor-pointer"
+            @click="triggerCoverUpload"
+          >
             <img 
               v-if="playlist" 
               :src="playlist.coverUrl || defaultCover" 
               :alt="playlist.name" 
-              class="w-full h-full object-cover" 
+              class="w-full h-full object-cover group-hover:opacity-60 transition-opacity duration-300" 
               @error="onImageError"
+            />
+            <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-black/30 backdrop-blur-sm">
+              <Camera class="w-10 h-10 text-white drop-shadow-lg" />
+            </div>
+            <input 
+              type="file" 
+              ref="coverInput" 
+              class="hidden" 
+              accept="image/jpeg, image/png, image/webp" 
+              @change="handleCoverChange"
             />
           </div>
         </div>
@@ -303,7 +347,7 @@ const handleMore = () => {
             <h1 class="text-3xl md:text-5xl font-black text-foreground tracking-tight leading-tight font-sans">
               {{ playlist.name }}
             </h1>
-            <p class="text-foreground/40 text-xs md:text-sm max-w-2xl leading-relaxed font-serif italic">
+            <p v-if="playlist.description" class="text-foreground/40 text-xs md:text-sm max-w-2xl leading-relaxed font-serif italic">
               {{ playlist.description }}
             </p>
           </div>
@@ -336,12 +380,13 @@ const handleMore = () => {
                     <MoreHorizontal class="w-5 h-5" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" class="bg-background/80 backdrop-blur-xl border-foreground/10 text-foreground">
-                  <DropdownMenuItem @click="handleEdit" class="gap-2 cursor-pointer focus:bg-brand/10 focus:text-brand">
-                    <Pencil :size="14" /> 编辑信息
+                <DropdownMenuContent align="end" class="w-44 bg-popover/90 dark:bg-popover/95 backdrop-blur-xl border-border rounded-2xl p-2 shadow-2xl flex flex-col gap-1">
+                  <DropdownMenuItem @click="handleEdit" class="gap-3 cursor-pointer rounded-xl focus:bg-brand/10 focus:text-brand py-2.5 px-3 transition-all outline-none text-foreground/90 group">
+                    <Pencil :size="16" class="text-brand drop-shadow-[0_0_5px_var(--brand-glow)]" /> <span class="text-[13px] font-bold tracking-wide font-sans group-hover:translate-x-0.5 transition-transform">编辑歌单信息</span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem @click="isDeleteOpen = true" class="gap-2 cursor-pointer focus:bg-destructive/10 focus:text-destructive text-destructive">
-                    <Trash2 :size="14" /> 删除歌单
+                  <div class="h-px bg-border my-1 mx-2 opacity-30"></div>
+                  <DropdownMenuItem @click="isDeleteOpen = true" class="gap-3 cursor-pointer rounded-xl focus:bg-brand/10 focus:text-brand py-2.5 px-3 transition-all outline-none group text-foreground/90">
+                    <Trash2 :size="16" class="text-brand/70 group-hover:text-brand transition-colors" /> <span class="text-[13px] font-bold tracking-wide font-sans group-hover:translate-x-0.5 transition-transform text-foreground/90">删除此歌单</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -411,16 +456,16 @@ const handleMore = () => {
                     <MoreHorizontal :size="16" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" class="bg-background/80 backdrop-blur-xl border-foreground/10 text-foreground">
-                  <DropdownMenuItem @click="handleMoveUp(index)" :disabled="index === 0" class="gap-2 cursor-pointer focus:bg-brand/10 focus:text-brand">
-                    <ChevronUp :size="14" /> 上移
+                <DropdownMenuContent align="end" class="w-44 bg-popover/95 backdrop-blur-xl border-border rounded-2xl p-2 shadow-2xl flex flex-col gap-1">
+                  <DropdownMenuItem @click="handleMoveUp(index)" :disabled="index === 0" class="gap-3 cursor-pointer rounded-xl focus:bg-accent focus:text-accent-foreground py-2.5 px-3 transition-colors outline-none text-foreground/90 disabled:opacity-30 group">
+                    <ChevronUp :size="16" class="text-foreground/40 group-hover:text-brand transition-colors" /> <span class="text-[13px] font-medium tracking-wide font-sans group-hover:translate-x-0.5 transition-transform">上移</span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem @click="handleMoveDown(index)" :disabled="index === songs.length - 1" class="gap-2 cursor-pointer focus:bg-brand/10 focus:text-brand">
-                    <ChevronDown :size="14" /> 下移
+                  <DropdownMenuItem @click="handleMoveDown(index)" :disabled="index === songs.length - 1" class="gap-3 cursor-pointer rounded-xl focus:bg-accent focus:text-accent-foreground py-2.5 px-3 transition-colors outline-none text-foreground/90 disabled:opacity-30 group">
+                    <ChevronDown :size="16" class="text-foreground/40 group-hover:text-brand transition-colors" /> <span class="text-[13px] font-medium tracking-wide font-sans group-hover:translate-x-0.5 transition-transform">下移</span>
                   </DropdownMenuItem>
-                  <div class="h-px bg-foreground/5 my-1"></div>
-                  <DropdownMenuItem @click="handleRemoveSong(song.id)" class="gap-2 cursor-pointer focus:bg-destructive/10 focus:text-destructive text-destructive">
-                    <Trash2 :size="14" /> 从歌单移除
+                  <div class="h-px bg-border my-1 mx-2 opacity-30"></div>
+                  <DropdownMenuItem @click="handleRemoveSong(song.id)" class="gap-3 cursor-pointer rounded-xl focus:bg-destructive/10 focus:text-destructive text-destructive py-2.5 px-3 transition-colors outline-none group">
+                    <Trash2 :size="16" class="text-destructive/70 group-hover:text-destructive transition-colors" /> <span class="text-[13px] font-medium tracking-wide font-sans group-hover:translate-x-0.5 transition-transform">从歌单移除</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -431,43 +476,85 @@ const handleMore = () => {
 
       <!-- Edit Dialog -->
       <Dialog v-model:open="isEditOpen">
-        <DialogContent class="bg-background/60 backdrop-blur-3xl border-foreground/10 text-foreground">
-          <DialogHeader>
-            <DialogTitle>编辑歌单信息</DialogTitle>
-          </DialogHeader>
-          <div class="space-y-4 py-4">
+        <DialogContent :class="[
+            'border-border sm:rounded-[24px] p-0 overflow-hidden max-w-[420px] shadow-brand transition-all duration-300',
+            appStore.theme === 'light' ? 'bg-white' : 'bg-background/95 backdrop-blur-3xl'
+          ]">
+          <DialogTitle class="sr-only">编辑歌单信息</DialogTitle>
+          
+          <div class="px-8 pt-8 pb-4 flex flex-col items-center">
+            <div class="w-16 h-16 rounded-full bg-brand/10 border border-brand/20 flex items-center justify-center mb-5 shadow-brand">
+              <Pencil class="w-7 h-7 text-brand drop-shadow-[0_0_8px_var(--brand-glow)]" stroke-width="2" />
+            </div>
+            
+            <h3 class="text-xl font-black text-foreground text-center mb-1 tracking-wide font-sans">
+              编辑信息
+            </h3>
+          </div>
+          
+          <div class="px-8 pb-6 space-y-4">
             <div class="space-y-2">
-              <Label>名称</Label>
-              <Input v-model="editForm.name" class="bg-foreground/5 border-foreground/10" />
+              <Input v-model="editForm.name" placeholder="歌单名称" class="bg-foreground/5 border border-border h-11 rounded-xl focus-visible:ring-1 focus-visible:ring-brand px-4 font-bold text-[14px] placeholder:text-foreground/30 transition-all text-center text-foreground shadow-inner" />
             </div>
             <div class="space-y-2">
-              <Label>描述</Label>
               <textarea 
                 v-model="editForm.description"
-                class="min-h-[100px] w-full rounded-md border border-foreground/10 bg-foreground/5 px-3 py-2 text-sm focus:ring-2 focus:ring-brand/50 outline-none resize-none"
+                placeholder="添加描述..."
+                class="min-h-[100px] w-full rounded-xl border border-border bg-foreground/5 px-4 py-3 text-sm focus:ring-1 focus:ring-brand outline-none resize-none font-medium placeholder:text-foreground/30 transition-all text-center text-foreground shadow-inner"
               ></textarea>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="ghost" @click="isEditOpen = false">取消</Button>
-            <Button @click="confirmEdit" class="bg-brand text-primary-foreground">确认修改</Button>
-          </DialogFooter>
+          
+          <div class="flex items-center gap-4 px-8 pb-8">
+            <Button variant="ghost" @click="isEditOpen = false" class="rounded-full h-11 flex-1 bg-foreground/5 hover:bg-foreground/10 text-foreground/70 hover:text-foreground font-bold text-[14px] transition-all border border-transparent">
+              取消
+            </Button>
+            <Button @click="confirmEdit" class="rounded-full h-11 flex-1 bg-brand hover:brightness-110 text-primary-foreground shadow-brand font-bold text-[14px] transition-all">
+              确认修改
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
 
       <!-- Delete Dialog -->
       <Dialog v-model:open="isDeleteOpen">
-        <DialogContent class="bg-background/60 backdrop-blur-3xl border-foreground/10 text-foreground">
-          <DialogHeader>
-            <DialogTitle>删除歌单</DialogTitle>
-            <DialogDescription class="text-foreground/40 mt-2">
+        <DialogContent :class="[
+            'border-border sm:rounded-[24px] p-0 overflow-hidden max-w-[380px] shadow-brand transition-all duration-300',
+            appStore.theme === 'light' ? 'bg-white' : 'bg-background/95 backdrop-blur-3xl'
+          ]">
+          <DialogTitle class="sr-only">删除歌单</DialogTitle>
+          
+          <div class="px-8 pt-8 pb-5 flex flex-col items-center">
+            <!-- Icon -->
+            <div class="w-16 h-16 rounded-full bg-brand/10 border border-brand/20 flex items-center justify-center mb-5 shadow-brand relative">
+              <Trash2 class="w-8 h-8 text-brand drop-shadow-[0_0_10px_var(--brand-glow)]" stroke-width="2.5" />
+              <!-- Outer Glow Pulsing -->
+              <div class="absolute inset-0 rounded-full bg-brand/10 blur-xl animate-pulse"></div>
+            </div>
+            
+            <h3 class="text-xl font-black text-foreground text-center mb-2 tracking-wide font-sans">
+              删除歌单
+            </h3>
+            
+            <p class="text-foreground/40 text-[13px] text-center font-medium leading-relaxed font-sans px-2">
               确定要删除这个歌单吗？此操作不可撤销。
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter class="mt-6">
-            <Button variant="ghost" @click="isDeleteOpen = false">取消</Button>
-            <Button @click="confirmDelete" variant="destructive">确认删除</Button>
-          </DialogFooter>
+            </p>
+          </div>
+          
+          <div class="flex items-center gap-4 px-8 pb-8">
+            <button 
+              @click="isDeleteOpen = false"
+              class="flex-1 h-11 rounded-full border border-border bg-transparent hover:bg-foreground/5 transition-all font-bold text-[13px] text-foreground/70 hover:text-foreground tracking-widest uppercase"
+            >
+              取消
+            </button>
+            <button 
+              @click="confirmDelete"
+              class="flex-1 h-11 rounded-full bg-brand hover:brightness-110 text-primary-foreground transition-all font-bold text-[13px] tracking-widest uppercase shadow-brand hover:scale-[1.03] active:scale-[0.97]"
+            >
+              确认删除
+            </button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

@@ -11,6 +11,8 @@ import { Slider } from '@/components/ui/slider'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetTrigger } from '@/components/ui/sheet'
 import PlayQueueSheet from './PlayQueueSheet.vue'
+import { toggleFavoriteSong } from '@/api/song'
+import { toast } from 'vue-sonner'
 
 const playerStore = usePlayerStore()
 usePlayer() // 初始化音频逻辑
@@ -48,6 +50,22 @@ const handleVolumeChange = (val: number[] | undefined) => {
   const vol = val?.[0]
   if (typeof vol === 'number') {
     playerStore.setVolume(vol / 100)
+  }
+}
+
+const handleToggleFavorite = async () => {
+  const song = playerStore.currentSong
+  if (!song) return
+  
+  try {
+    const res = await toggleFavoriteSong(song.id)
+    if (res.code === 200) {
+      song.isFavorited = !song.isFavorited
+      toast.success(song.isFavorited ? '已添加到我喜欢的音乐' : '已取消喜欢')
+      // 如果播放列表里的 same song 引用不是同一个，最好深拷贝或重新拉取，但这里假定是响应式的
+    }
+  } catch (err) {
+    toast.error('操作失败')
   }
 }
 
@@ -90,7 +108,11 @@ const isPlayQueueOpen = ref(false)
           <h4 class="font-bold text-[13px] text-foreground truncate leading-tight">{{ playerStore.currentSong?.title || '未在播放' }}</h4>
           <p class="text-[10px] text-foreground/40 truncate mt-0.5">{{ playerStore.currentSong?.artist || 'Melora' }}</p>
         </div>
-        <button class="hidden sm:block text-foreground/20 hover:text-brand transition-colors shrink-0">
+        <button 
+          @click="handleToggleFavorite" 
+          class="hidden sm:block transition-colors shrink-0"
+          :class="playerStore.currentSong?.isFavorited ? 'text-brand' : 'text-foreground/20 hover:text-brand'"
+        >
           <Heart :size="16" :fill="playerStore.currentSong?.isFavorited ? 'currentColor' : 'none'" />
         </button>
       </div>

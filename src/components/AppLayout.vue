@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
   Home, Compass, Sparkles, Clock, Heart, Disc, Search, X, Bell, Activity, Zap, Coffee, CloudRain,
-  ArrowRight, Moon, Sun, Settings, LogOut, Trash2, Menu
+  ArrowRight, Moon, Sun, Settings, LogOut, Trash2, Menu, Monitor
 } from 'lucide-vue-next'
 
 import PlayerIsland from './PlayerIsland.vue'
@@ -196,10 +196,10 @@ const getRadialPosition = (index: number, total: number) => {
     <div v-if="!$route.path.startsWith('/immersive')"
       class="fixed left-8 top-8 z-[60] pointer-events-none hidden md:flex items-center gap-4 cursor-default group transition-all duration-700 hover:scale-105 origin-left">
       <span
-        class="text-[46px] font-serif italic font-light tracking-tight text-foreground/95 leading-none bg-clip-text text-transparent bg-gradient-to-r from-brand via-foreground to-brand/40 bg-[length:200%_auto] animate-[gradientFlow_4s_linear_infinite] drop-shadow-[0_8px_20px_rgba(255,0,85,0.3)]">
+        class="text-[46px] font-serif italic font-light tracking-tight text-foreground/95 leading-none bg-clip-text text-transparent bg-gradient-to-r from-brand via-foreground to-brand/40 bg-[length:200%_auto] animate-[gradientFlow_4s_linear_infinite] drop-shadow-[0_8px_20px_var(--brand-glow)]">
         Melora
       </span>
-      <div class="w-2 h-2 rounded-full bg-brand shadow-[0_0_20px_rgba(255,0,85,1)] animate-pulse mb-[-24px]"></div>
+      <div class="w-2 h-2 rounded-full bg-brand shadow-brand animate-pulse mb-[-24px]"></div>
     </div>
 
     <!-- === 幻影径向拨盘 (Melora Radial Dial) === -->
@@ -220,7 +220,11 @@ const getRadialPosition = (index: number, total: number) => {
         <div class="absolute inset-[-2px] rounded-full border border-brand/40 opacity-20"></div>
 
         <div
-          class="w-[68px] h-[68px] bg-brand rounded-full flex items-center justify-center shadow-[0_0_60px_rgba(255,0,85,0.8)] border border-foreground/30 transition-all duration-700 group-hover/logo:scale-110 group-hover/logo:shadow-[0_0_80px_rgba(255,0,85,0.9)] relative z-10">
+          class="w-[68px] h-[68px] bg-brand rounded-full flex items-center justify-center shadow-brand border border-foreground/30 transition-all duration-700 group-hover/logo:scale-110 group-hover/logo:shadow-brand relative z-10"
+          :style="{ 
+            boxShadow: isSidebarHovered ? '0 0 60px var(--brand-glow)' : '0 0 40px var(--brand-glow)',
+            '--brand-glow-opacity': '0.8'
+          }">
           <svg width="30" height="30" viewBox="0 0 24 24" fill="white">
             <rect x="2" y="2" width="20" height="20" rx="4" stroke="none" />
             <path d="M7 16V8l5 4.5L17 8v8" stroke="black" stroke-width="2.5" fill="none" />
@@ -243,8 +247,9 @@ const getRadialPosition = (index: number, total: number) => {
           pointerEvents: isSidebarHovered ? 'auto' : 'none'
         }">
         <button @click="item.action ? item.action() : (item.path && navigateTo(item.path))"
-          class="w-[52px] h-[52px] rounded-full bg-background/60 backdrop-blur-xl border border-foreground/10 flex items-center justify-center transition-all duration-300 hover:bg-brand hover:scale-125 hover:shadow-[0_0_35px_rgba(255,0,85,0.6)] overflow-hidden relative"
-          :class="item.path && (route.path === item.path || (item.path !== '/' && route.path.startsWith(item.path))) ? 'bg-brand shadow-[0_0_25px_rgba(255,0,85,0.5)] border-transparent text-primary-foreground' : 'text-foreground/70 hover:text-foreground'">
+          class="w-[52px] h-[52px] rounded-full bg-background/60 backdrop-blur-xl border border-foreground/10 flex items-center justify-center transition-all duration-300 hover:bg-brand hover:scale-125 hover:shadow-brand overflow-hidden relative"
+          :class="item.path && (route.path === item.path || (item.path !== '/' && route.path.startsWith(item.path))) ? 'bg-brand shadow-brand border-transparent text-primary-foreground' : 'text-foreground/70 hover:text-foreground'"
+          :style="item.path && (route.path === item.path || (item.path !== '/' && route.path.startsWith(item.path))) ? { boxShadow: '0 0 25px var(--brand-glow)' } : {}">
           <component :is="item.icon" :size="22" />
         </button>
 
@@ -368,7 +373,7 @@ const getRadialPosition = (index: number, total: number) => {
             <div class="relative" @mouseenter="isUserMenuOpen = true" @mouseleave="isUserMenuOpen = false">
               <button
                 class="w-12 h-12 rounded-full border-2 border-foreground/10 hover:border-brand/50 transition-all overflow-hidden bg-foreground/5 shadow-lg">
-                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" alt="Avatar"
+                <img :src="userStore.userInfo?.avatarUrl || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Felix'" alt="Avatar"
                   class="w-full h-full object-cover" />
               </button>
 
@@ -388,11 +393,11 @@ const getRadialPosition = (index: number, total: number) => {
                     <Settings class="w-4.5 h-4.5 group-hover:rotate-45 transition-transform" />
                   </button>
 
-                  <!-- 主题切换 -->
+                  <!-- 主题切换 (三段式：黑 -> 白 -> 系统) -->
                   <button @click="toggleTheme"
                     class="w-10 h-10 flex items-center justify-center rounded-xl text-foreground/50 hover:text-brand hover:bg-brand/10 transition-all hover:scale-110 active:scale-95"
-                    :title="appStore.theme === 'dark' ? '夜间模式' : '白天模式'">
-                    <component :is="appStore.theme === 'dark' ? Moon : Sun" class="w-4.5 h-4.5" />
+                    :title="appStore.theme === 'dark' ? '夜间模式' : (appStore.theme === 'light' ? '白天模式' : '跟随系统')">
+                    <component :is="appStore.theme === 'dark' ? Moon : (appStore.theme === 'light' ? Sun : Monitor)" class="w-4.5 h-4.5" />
                   </button>
 
                   <div class="h-px bg-foreground/5 mx-2"></div>
@@ -511,21 +516,24 @@ const getRadialPosition = (index: number, total: number) => {
     
     <!-- Logout Confirmation Dialog -->
     <UIDialog v-model:open="showLogoutConfirm">
-      <UIDialogContent class="bg-[#12091a]/95 backdrop-blur-3xl border-brand-pink/20 text-foreground rounded-3xl max-w-[400px] p-8 shadow-[0_0_40px_rgba(255,0,85,0.15)] z-[200] overflow-hidden">
-        <!-- 装饰背景光 -->
-        <div class="absolute -top-20 -right-20 w-40 h-40 bg-brand/20 rounded-full blur-[50px] pointer-events-none"></div>
-        <div class="absolute -bottom-20 -left-20 w-40 h-40 bg-purple-600/20 rounded-full blur-[50px] pointer-events-none"></div>
+      <UIDialogContent :class="[
+          'border-border text-foreground rounded-3xl max-w-[400px] p-8 shadow-brand z-[200] overflow-hidden transition-all duration-300',
+          appStore.theme === 'light' ? 'bg-white' : 'bg-background/95 backdrop-blur-3xl'
+        ]">
+        <!-- 装饰背景光 (在白天模式下显著降低亮度) -->
+        <div class="absolute -top-20 -right-20 w-40 h-40 bg-brand/10 dark:bg-brand/20 rounded-full blur-[50px] pointer-events-none transition-all"></div>
+        <div class="absolute -bottom-20 -left-20 w-40 h-40 bg-purple-600/5 dark:bg-purple-600/20 rounded-full blur-[50px] pointer-events-none transition-all"></div>
 
         <div class="flex flex-col items-center text-center space-y-6 font-sans relative z-10">
-          <div class="w-16 h-16 rounded-full bg-brand/10 border border-brand/20 flex items-center justify-center relative shadow-[0_0_15px_rgba(255,0,85,0.2)]">
-            <LogOut class="w-8 h-8 text-brand relative z-10" />
+          <div class="w-16 h-16 rounded-full bg-brand/10 border border-brand/20 flex items-center justify-center relative shadow-brand">
+            <LogOut class="w-8 h-8 text-brand relative z-10 drop-shadow-[0_0_8px_var(--brand-glow)]" />
             <!-- 光晕 -->
             <div class="absolute inset-0 rounded-full bg-brand/20 blur-xl animate-pulse"></div>
           </div>
           
           <div class="space-y-3">
-            <h2 class="text-2xl font-bold tracking-tight text-white">确认退出吗？</h2>
-            <p class="text-[13px] text-white/50 leading-relaxed px-2 font-medium">
+            <h2 class="text-2xl font-bold tracking-tight text-foreground">确认退出吗？</h2>
+            <p class="text-[13px] text-foreground/50 leading-relaxed px-2 font-medium">
               退出后将中断当前的高保真沉浸体验，且无法使用云端同步功能。
             </p>
           </div>
@@ -533,13 +541,13 @@ const getRadialPosition = (index: number, total: number) => {
           <div class="flex w-full gap-4 pt-4">
             <button 
               @click="showLogoutConfirm = false"
-              class="flex-1 h-12 rounded-full border border-white/10 bg-transparent hover:bg-white/10 transition-all font-bold text-[13px] text-white/70 hover:text-white tracking-widest uppercase"
+              class="flex-1 h-12 rounded-full border border-border bg-transparent hover:bg-foreground/5 transition-all font-bold text-[13px] text-foreground/70 hover:text-foreground tracking-widest uppercase"
             >
               再听一会儿
             </button>
             <button 
               @click="handleLogout"
-              class="flex-1 h-12 rounded-full bg-brand hover:bg-brand/90 text-primary-foreground transition-all font-bold text-[13px] tracking-widest uppercase shadow-[0_0_20px_rgba(255,0,85,0.3)] hover:shadow-[0_0_30px_rgba(255,0,85,0.5)] hover:scale-[1.03] active:scale-[0.97]"
+              class="flex-1 h-12 rounded-full bg-brand hover:brightness-110 text-primary-foreground transition-all font-bold text-[13px] tracking-widest uppercase shadow-brand hover:scale-[1.03] active:scale-[0.97]"
             >
               确定退出
             </button>

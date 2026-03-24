@@ -2,8 +2,10 @@
 import { ref, watch, nextTick, computed } from 'vue'
 import { X, Music2 } from 'lucide-vue-next'
 import { usePlayerStore } from '@/stores/player'
+import { useAppStore } from '@/stores/app'
 
 const playerStore = usePlayerStore()
+const appStore = useAppStore()
 const lyricsContainer = ref<HTMLElement | null>(null)
 const activeLineIndex = ref(-1)
 
@@ -88,19 +90,18 @@ const handleLineClick = (time: number) => {
 }
 
 .lyric-line-active span {
-  color: white;
-  text-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+  color: inherit; /* Handled by parent text color */
+  text-shadow: 0 0 20px rgba(var(--brand-rgb), 0.4);
   transform: scale(1.02);
 }
 
 .lyric-line-inactive span {
-  color: rgba(255, 255, 255, 0.5);
+  opacity: 0.5;
   filter: blur(0.5px);
 }
 
 .lyric-line-inactive:hover span {
-  color: white;
-  opacity: 0.6 !important;
+  opacity: 1 !important;
   filter: blur(0);
 }
 

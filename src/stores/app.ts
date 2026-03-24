@@ -41,7 +41,10 @@ export const useAppStore = defineStore('app', () => {
   }
   
   const toggleTheme = () => {
-    theme.value = theme.value === 'dark' ? 'light' : 'dark'
+    if (theme.value === 'dark') theme.value = 'light'
+    else if (theme.value === 'light') theme.value = 'system'
+    else theme.value = 'dark'
+    
     updateDocumentTheme()
   }
 
@@ -51,17 +54,29 @@ export const useAppStore = defineStore('app', () => {
   }
 
   const updateDocumentTheme = () => {
-    // If we're not running in a browser environment, exit
     if (typeof window === 'undefined') return
     
-    // Fallback logic for system settings could go here
-    const isDark = theme.value === 'dark'
+    let isDark = false
+    if (theme.value === 'system') {
+      isDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+    } else {
+      isDark = theme.value === 'dark'
+    }
     
     if (isDark) {
       document.documentElement.classList.add('dark')
     } else {
       document.documentElement.classList.remove('dark')
     }
+  }
+
+  // Monitor system theme changes
+  if (typeof window !== 'undefined') {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (theme.value === 'system') {
+        updateDocumentTheme()
+      }
+    })
   }
 
   const updateDocumentBrandColor = () => {
@@ -96,8 +111,22 @@ export const useAppStore = defineStore('app', () => {
         break
     }
 
+    // Convert brand color to RGB for specialized CSS use cases
+    let rgb = '255, 0, 120' // Default Pink
+    if (brandColor.value === 'blue') rgb = '0, 102, 255'
+    else if (brandColor.value === 'green') rgb = '29, 185, 84'
+    else if (brandColor.value === 'orange') rgb = '255, 140, 0'
+
+    document.documentElement.style.setProperty('--brand-rgb', rgb)
+
     document.documentElement.style.setProperty('--brand-pink', primary)
     document.documentElement.style.setProperty('--brand-glow', secondary)
+    document.documentElement.style.setProperty('--brand-secondary', secondary)
+    
+    // 同步主色调，让所有 Shadcn UI / 标准库组件也跟随品牌色
+    document.documentElement.style.setProperty('--primary', primary)
+    document.documentElement.style.setProperty('--ring', primary)
+    document.documentElement.style.setProperty('--sidebar-primary', primary)
   }
 
   return {
@@ -117,3 +146,12 @@ export const useAppStore = defineStore('app', () => {
 }, {
   persist: true
 })
+
+// Listen for system theme changes and apply them if theme is set to 'system'
+if (typeof window !== 'undefined') {
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    // We can't easily access the store instance here before it's used in a component,
+    // so we rely on the component's onMounted or a global observer.
+    // However, pinning it to the document element is usually enough if handled in main.ts or App.vue
+  })
+}
