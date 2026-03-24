@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Headphones, Eye, EyeOff, Lock, AtSign, Loader2, User, Github } from 'lucide-vue-next'
-import { login, register } from '@/api/auth'
+import { login, register, refreshToken } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
 import { useAppStore } from '@/stores/app'
 import { useRouter, useRoute } from 'vue-router'
@@ -132,15 +132,24 @@ const messageListener = (event: MessageEvent) => {
       userStore.accessToken = event.data.accessToken
       userStore.tokenExpiresAt = event.data.expiresAt
       
-      // 登录成功清空状态并关闭弹窗
-      isOpen.value = false
-      globalError.value = ''
-      
-      // 可以在此处后续增加一次 API 请求去拉回 userInfo 更新 store
-      
-      if (route.query.redirect) {
-        router.push(route.query.redirect as string)
-      }
+      // 登录成功后，立即调用 refresh 接口获取用户信息 (UserInfo)
+      refreshToken().then(res => {
+        if (res && res.data) {
+          userStore.userInfo = res.data.user
+          userStore.accessToken = res.data.accessToken
+          userStore.tokenExpiresAt = res.data.expiresAt
+        }
+      }).catch(err => {
+        console.error('Fetch user info after OAuth failed:', err)
+      }).finally(() => {
+        // 关闭弹窗
+        isOpen.value = false
+        globalError.value = ''
+        
+        if (route.query.redirect) {
+          router.push(route.query.redirect as string)
+        }
+      })
     } else {
       globalError.value = '第三方登录失败：未收到有效通行证'
     }
