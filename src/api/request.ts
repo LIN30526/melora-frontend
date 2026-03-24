@@ -9,6 +9,7 @@ import { toast } from 'vue-sonner' // 用于错误提示，这需要你安装了
 const request: AxiosInstance = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   timeout: 10000,
+  withCredentials: true, // 允许携带 Cookie
 })
 
 // 2. 无感刷新核心变量
