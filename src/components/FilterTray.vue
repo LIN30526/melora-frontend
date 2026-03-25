@@ -3,7 +3,9 @@ import { ref, watch } from 'vue'
 import { Badge } from '@/components/ui/badge'
 import { Slider } from '@/components/ui/slider'
 import { Music2, Activity, Filter } from 'lucide-vue-next'
+import { useAppStore } from '@/stores/app'
 
+const appStore = useAppStore()
 const genres = [
   '流行', '摇滚', '嘻哈', 'R&B', '电子', '爵士', '古典', 'Lofi', '氛围', '古风'
 ]
@@ -35,7 +37,14 @@ const toggleGenre = (genre: string) => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 p-6 bg-[#0E0A14]/40 backdrop-blur-2xl rounded-3xl border border-foreground/10 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)] animate-in fade-in slide-in-from-top-4 duration-500 relative overflow-hidden group/tray">
+  <div 
+    class="flex flex-col gap-6 p-6 backdrop-blur-2xl rounded-3xl border border-foreground/10 animate-in fade-in slide-in-from-top-4 duration-500 relative overflow-hidden group/tray transition-all duration-300"
+    :class="[
+      appStore.theme === 'light' 
+        ? 'bg-white/70 shadow-[0_20px_40px_rgba(0,0,0,0.05)]' 
+        : 'bg-[#0E0A14]/40 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)]'
+    ]"
+  >
     <!-- Subtle Inner Glow -->
     <div class="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none"></div>
 

@@ -26,7 +26,7 @@ export const usePlayerStore = defineStore('player', () => {
     if (song) {
       currentSong.value = song
       // 记录播放历史
-      if (!isNaN(Number(song.id))) {
+      if (song.id && !isNaN(Number(song.id))) {
         recordPlay(song.id).catch(err => console.error('Failed to record play history:', err))
       }
     }
@@ -64,8 +64,6 @@ export const usePlayerStore = defineStore('player', () => {
    */
   const fetchLyrics = async () => {
     const id = currentSong.value?.id
-    // Only fetch lyrics for numeric IDs (real database IDs)
-    // Mock IDs like 'disc-d1-1' will be ignored
     if (!id || isNaN(Number(id))) {
       currentLyrics.value = []
       return
@@ -74,7 +72,6 @@ export const usePlayerStore = defineStore('player', () => {
     try {
       const res = await getSongLyrics(id)
       if (res.code === 200 && res.data) {
-        // Assume backend returns either raw string or structured data
         if (typeof res.data === 'string') {
           currentLyrics.value = parseLRC(res.data)
         } else if (res.data.lrc) {
@@ -85,7 +82,6 @@ export const usePlayerStore = defineStore('player', () => {
       }
     } catch (error) {
       console.error('Failed to fetch lyrics:', error)
-      // Mock data for testing if backend fails or 404s
       if (currentSong.value?.title === '夜曲') {
         currentLyrics.value = parseLRC(`[00:01.00]夜曲 - 周杰伦\n[00:03.00]词：方文山\n[00:05.00]曲：周杰伦\n[00:15.00]一群嗜血的蚂蚁 被腐肉所吸引\n[00:18.00]我用心碎的声音 饮那些曲集\n[00:22.00]夜里的黑 慢慢伸展\n[00:25.00]灵魂在寂寞里 独自狂欢`)
       } else {
@@ -145,6 +141,27 @@ export const usePlayerStore = defineStore('player', () => {
     }
   }
 
+  const setPlaylist = (songs: Song[]) => {
+    playlist.value = [...songs]
+  }
+
+  const playNext = (song: Song) => {
+    const currentIndex = playlist.value.findIndex(s => s.id === currentSong.value?.id)
+    if (currentIndex > -1) {
+      playlist.value.splice(currentIndex + 1, 0, song)
+    } else {
+      playlist.value.unshift(song)
+      play(song)
+    }
+  }
+
+  const playWithContext = (song: Song) => {
+    if (!playlist.value.find(s => s.id === song.id)) {
+      playlist.value.push(song)
+    }
+    play(song)
+  }
+
   return {
     currentSong,
     playlist,
@@ -165,10 +182,12 @@ export const usePlayerStore = defineStore('player', () => {
     prevTrack,
     clearPlaylist,
     removeFromPlaylist,
-    fetchLyrics
+    fetchLyrics,
+    setPlaylist,
+    playNext,
+    playWithContext
   }
 }, {
-  // 仅持久化关键状态
   persist: {
     pick: ['currentSong', 'playlist', 'playMode', 'volume', 'isMuted']
   }

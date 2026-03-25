@@ -2,13 +2,15 @@
 import { ref, onMounted } from 'vue'
 import { 
   Clock, Play, Heart, MoreHorizontal, 
-  Trash2, Share2, ListMusic
+  Trash2, Share2, ListMusic, Music
 } from 'lucide-vue-next'
 import { usePlayerStore } from '@/stores/player'
 import { getPlayHistory, clearPlayHistory, removePlayHistory } from '@/api/history'
 import { toggleFavoriteSong } from '@/api/song'
 import { toast } from 'vue-sonner'
 import type { Song } from '@/api/types'
+import EmptyState from '@/components/EmptyState.vue'
+import SongContextMenu from '@/components/SongContextMenu.vue'
 
 const playerStore = usePlayerStore()
 const historyItems = ref<any[]>([])
@@ -46,30 +48,19 @@ const onImageError = (e: Event) => {
   target.src = defaultCover
 }
 
-
 onMounted(() => {
   fetchHistory()
 })
 
-const handlePlay = (item: any) => {
-  playerStore.play({
-    id: item.id,
-    title: item.title,
-    artist: item.artist,
-    coverUrl: item.cover,
-    duration: 200,
-    musicUrl: ''
-  })
-}
-
 const handleToggleFavorite = async (item: any) => {
   if (!item.song) return
   try {
-    item.song.isFavorited = !item.song.isFavorited
     const res = await toggleFavoriteSong(item.song.id)
-    if (res.code !== 200) throw new Error(res.message)
+    if (res.code === 200) {
+      item.song.isFavorited = !item.song.isFavorited
+      toast.success(item.song.isFavorited ? '已收藏' : '已取消收藏')
+    }
   } catch (err) {
-    item.song.isFavorited = !item.song.isFavorited
     toast.error('操作失败')
   }
 }
@@ -100,7 +91,11 @@ const handleRemoveHistory = async (item: any) => {
       </div>
 
       
-      <button @click="handleClearHistory" class="flex items-center gap-2 px-4 py-2 bg-foreground/10 hover:bg-foreground/15 rounded-full transition-all text-xs text-foreground/70 hover:text-foreground border border-foreground/10">
+      <button 
+        v-if="historyItems.length > 0"
+        @click="handleClearHistory" 
+        class="flex items-center gap-2 px-4 py-2 bg-foreground/10 hover:bg-foreground/15 rounded-full transition-all text-xs text-foreground/70 hover:text-foreground border border-foreground/10"
+      >
         <Trash2 :size="14" />
         <span>清空全部</span>
       </button>
@@ -117,7 +112,7 @@ const handleRemoveHistory = async (item: any) => {
     </div>
 
     <div v-else class="space-y-10 pb-24">
-      <div class="space-y-1">
+      <div v-if="historyItems.length > 0" class="space-y-1">
         <div 
           v-for="(item, index) in historyItems" 
           :key="item.id"
@@ -150,27 +145,35 @@ const handleRemoveHistory = async (item: any) => {
 
           <!-- Actions -->
           <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-             <!-- ... existing actions ... -->
-             <button @click.stop="handleToggleFavorite(item)" class="p-2 text-foreground/40 hover:text-brand hover:bg-foreground/5 rounded-full transition-all">
+              <button @click.stop="handleToggleFavorite(item)" class="p-2 text-foreground/40 hover:text-brand transition-all">
                 <Heart :size="16" :fill="item.song?.isFavorited ? 'currentColor' : 'none'" :class="item.song?.isFavorited ? 'text-brand' : ''" />
               </button>
-              <button @click.stop="handleRemoveHistory(item)" class="p-2 text-foreground/40 hover:text-red-500 hover:bg-red-500/10 rounded-full transition-all ml-1" title="删除该记录">
+              
+              <SongContextMenu :song="item.song">
+                <button class="p-2 text-foreground/40 hover:text-foreground transition-all">
+                  <MoreHorizontal :size="16" />
+                </button>
+              </SongContextMenu>
+
+              <button @click.stop="handleRemoveHistory(item)" class="p-2 text-foreground/40 hover:text-red-500 transition-all ml-1" title="删除该记录">
                 <Trash2 :size="16" />
               </button>
           </div>
 
           <!-- Absolute Click Listener -->
-          <div class="absolute inset-x-0 inset-y-0 cursor-pointer z-0" @click="playerStore.play(item.song)"></div>
+          <div class="absolute inset-x-0 inset-y-0 cursor-pointer z-0" @click="playerStore.playWithContext(item.song)"></div>
         </div>
       </div>
       
       <!-- Empty State -->
-      <div v-if="historyItems.length === 0" class="flex flex-col items-center justify-center py-20 gap-4">
-        <div class="w-16 h-16 rounded-full bg-foreground/5 flex items-center justify-center text-foreground/20">
-          <Clock :size="32" />
-        </div>
-        <p class="text-foreground/40 text-sm">暂无播放记录</p>
-      </div>
+      <EmptyState 
+        v-else 
+        :icon="Clock" 
+        title="暂无播放历史" 
+        description="你听过的旋律都会被记录在这里。去发现一些新音乐吧？" 
+        action-text="前往发现"
+        @action="$router.push('/discovery')"
+      />
     </div>
   </div>
 </template>

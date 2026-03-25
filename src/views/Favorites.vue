@@ -12,6 +12,8 @@ import { getMyPlaylists, getPlaylistDetail } from '@/api/playlist'
 import { toggleFavoriteSong } from '@/api/song'
 import { toast } from 'vue-sonner'
 import type { Song } from '@/api/types'
+import EmptyState from '@/components/EmptyState.vue'
+import SongContextMenu from '@/components/SongContextMenu.vue'
 
 const playerStore = usePlayerStore()
 const favoritesStore = useFavoritesStore()
@@ -57,13 +59,13 @@ const { list: virtualSongs, containerProps, wrapperProps } = useVirtualList(
 
 const handlePlayAll = () => {
   if (songs.value.length > 0) {
-    playerStore.playlist = [...songs.value]
+    playerStore.setPlaylist(songs.value)
     playerStore.play(songs.value[0])
   }
 }
 
 const handlePlaySong = (song: Song) => {
-  playerStore.play(song)
+  playerStore.playWithContext(song)
 }
 
 const formatDuration = (seconds: number) => {
@@ -114,6 +116,7 @@ const handleToggleFavorite = async (song: Song) => {
 
         <div class="flex items-center gap-4">
           <button 
+            v-if="songs.length > 0"
             @click="handlePlayAll"
             class="flex items-center gap-2.5 px-8 py-3 bg-brand text-primary-foreground rounded-full font-bold shadow-2xl shadow-brand/20 hover:scale-105 active:scale-95 transition-all text-sm"
           >
@@ -124,14 +127,15 @@ const handleToggleFavorite = async (song: Song) => {
       </div>
 
       <!-- Stats Bar -->
-      <div class="flex items-center gap-8 py-4 border-y border-foreground/5 animate-in fade-in duration-1000 delay-200">
+      <div v-if="songs.length > 0" class="flex items-center gap-8 py-4 border-y border-foreground/5 animate-in fade-in duration-1000 delay-200">
         <div class="space-y-0.5">
           <p class="text-xl font-bold font-mono">{{ songs.length }} <span class="text-xs font-sans text-foreground/40 font-medium ml-1">首</span></p>
         </div>
         <div class="w-px h-6 bg-foreground/5"></div>
-        <div class="space-y-0.5">
+        <div class="space-y-0.5" v-if="songs.length > 0">
           <p class="text-xl font-bold font-mono">
-            <span class="text-xs font-sans text-foreground/40 font-medium mr-2">听歌时长</span>14:52
+            <span class="text-xs font-sans text-foreground/40 font-medium mr-2">听歌时长</span>
+            {{ formatDuration(songs.reduce((acc, s) => acc + s.duration, 0)) }}
           </p>
         </div>
       </div>
@@ -154,7 +158,7 @@ const handleToggleFavorite = async (song: Song) => {
             <!-- Index / Play -->
             <div class="w-10 text-center text-xs font-mono text-foreground/40 group-hover:text-brand transition-colors">
               <span class="group-hover:hidden">{{ (item.index + 1).toString().padStart(2, '0') }}</span>
-              <Play :size="16" class="hidden group-hover:inline-block mx-auto" fill="currentColor" @click="handlePlaySong(item.data)" />
+              <Play :size="16" class="hidden group-hover:inline-block mx-auto" fill="currentColor" />
             </div>
 
             <!-- Cover Art -->
@@ -189,20 +193,15 @@ const handleToggleFavorite = async (song: Song) => {
               >
                 <Heart :size="18" fill="currentColor" />
               </button>
-              <button 
-                @click.stop="toast.info('添加到歌单功能即将上线')" 
-                class="p-2.5 text-foreground/40 hover:text-foreground hover:bg-foreground/10 rounded-full transition-all"
-                title="添加到歌单"
-              >
-                <ListMusic :size="18" />
-              </button>
-              <button 
-                @click.stop="toast.info('更多歌曲操作即将上线')" 
-                class="p-2.5 text-foreground/40 hover:text-foreground hover:bg-foreground/10 rounded-full transition-all"
-                title="更多操作"
-              >
-                <MoreHorizontal :size="18" />
-              </button>
+              
+              <SongContextMenu :song="item.data">
+                <button 
+                  class="p-2.5 text-foreground/40 hover:text-foreground transition-all"
+                  title="更多操作"
+                >
+                  <MoreHorizontal :size="18" />
+                </button>
+              </SongContextMenu>
             </div>
 
 
@@ -213,24 +212,14 @@ const handleToggleFavorite = async (song: Song) => {
       </div>
 
       <!-- Empty State -->
-      <div v-else class="flex flex-col items-center justify-center py-32 space-y-8 animate-in zoom-in-95 duration-1000">
-        <div class="w-32 h-32 rounded-full bg-foreground/5 border border-foreground/10 flex items-center justify-center relative group">
-          <Heart :size="48" class="text-foreground/40 group-hover:text-brand/60 group-hover:scale-125 transition-all duration-700" />
-          <div class="absolute inset-0 rounded-full animate-ping bg-brand/5"></div>
-        </div>
-        <div class="text-center space-y-2">
-          <h3 class="text-2xl font-bold text-foreground/80">心之所向，虚位以待</h3>
-          <p class="text-foreground/30 max-w-xs mx-auto text-sm leading-relaxed">
-            点击歌曲旁的小爱心，将它们保存在这个私人空间里。
-          </p>
-        </div>
-        <button 
-          @click="$router.push('/discovery')"
-          class="px-8 py-3 rounded-full bg-foreground/5 border border-foreground/10 text-sm font-bold text-foreground/60 hover:text-foreground hover:bg-foreground/10 transition-all"
-        >
-          前往发现页
-        </button>
-      </div>
+      <EmptyState 
+        v-else 
+        :icon="Heart" 
+        title="心之所向，虚位以待" 
+        description="点击歌曲旁的小爱心，将它们保存在这个私人空间里。" 
+        action-text="前往发现"
+        @action="$router.push('/discovery')"
+      />
     </div>
   </div>
 </template>

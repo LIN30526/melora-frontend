@@ -53,19 +53,28 @@ const handleVolumeChange = (val: number[] | undefined) => {
   }
 }
 
-const handleToggleFavorite = async () => {
+const handleToggleFavorite = async (e: Event) => {
+  e.stopPropagation()
   const song = playerStore.currentSong
   if (!song) return
   
   try {
     const res = await toggleFavoriteSong(song.id)
     if (res.code === 200) {
+      // 强制触发响应式更新
       song.isFavorited = !song.isFavorited
-      toast.success(song.isFavorited ? '已添加到我喜欢的音乐' : '已取消喜欢')
-      // 如果播放列表里的 same song 引用不是同一个，最好深拷贝或重新拉取，但这里假定是响应式的
+      toast.success(song.isFavorited ? '已添加到我喜欢的音乐' : '已从收藏中移除')
+      
+      // 同步更新播放列表中的同一首歌曲（如果存在）
+      playerStore.playlist.forEach(s => {
+        if (s.id === song.id) s.isFavorited = song.isFavorited
+      })
+    } else {
+      toast.error(res.message || '收藏操作失败')
     }
   } catch (err) {
-    toast.error('操作失败')
+    console.error('Toggle favorite failed:', err)
+    toast.error('网络请求失败，请稍后重试')
   }
 }
 
@@ -110,7 +119,7 @@ const isPlayQueueOpen = ref(false)
         </div>
         <button 
           @click="handleToggleFavorite" 
-          class="hidden sm:block transition-colors shrink-0"
+          class="flex items-center justify-center transition-colors shrink-0 ml-2"
           :class="playerStore.currentSong?.isFavorited ? 'text-brand' : 'text-foreground/20 hover:text-brand'"
         >
           <Heart :size="16" :fill="playerStore.currentSong?.isFavorited ? 'currentColor' : 'none'" />

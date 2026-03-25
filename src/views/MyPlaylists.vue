@@ -3,7 +3,8 @@ import { ref, onMounted } from 'vue'
 import { Plus, Upload } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import PlaylistCard from '@/components/PlaylistCard.vue'
-import { getMyPlaylists, createPlaylist } from '@/api/playlist'
+import { getMyPlaylists, createPlaylist, getPlaylistDetail } from '@/api/playlist'
+import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -114,18 +115,19 @@ const navigateToDetail = (playlist: Playlist) => {
   router.push(`/playlist/${playlist.id}`)
 }
 
-const handlePlayPlaylist = (playlist: Playlist) => {
-  if (playlist.songs && playlist.songs.length > 0) {
-    playerStore.playlist = [...playlist.songs]
-    playerStore.play(playlist.songs[0])
-  } else {
-    const mockSongs: Song[] = [
-      { id: 'm1', title: '晴天', artist: '周杰伦', duration: 269, coverUrl: playlist.coverUrl, musicUrl: '' },
-      { id: 'm2', title: '七里香', artist: '周杰伦', duration: 299, coverUrl: playlist.coverUrl, musicUrl: '' },
-      { id: 'm3', title: '稻香', artist: '周杰伦', duration: 223, coverUrl: playlist.coverUrl, musicUrl: '' }
-    ]
-    playerStore.playlist = mockSongs
-    playerStore.play(mockSongs[0])
+// ... inside script ...
+const handlePlayPlaylist = async (playlist: Playlist) => {
+  try {
+    const res = await getPlaylistDetail(playlist.id)
+    if (res.code === 200 && res.data.songs && res.data.songs.length > 0) {
+      playerStore.setPlaylist(res.data.songs)
+      playerStore.play(res.data.songs[0])
+      toast.success(`正在播放：${res.data.name}`)
+    } else {
+      toast.error('该歌单暂无歌曲')
+    }
+  } catch (err) {
+    toast.error('获取歌单详情失败')
   }
 }
 </script>

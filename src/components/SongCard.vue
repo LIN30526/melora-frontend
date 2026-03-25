@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Play, Heart } from 'lucide-vue-next'
+import { Play, Heart, MoreHorizontal } from 'lucide-vue-next'
 import { ref, onMounted, computed } from 'vue'
 import { usePlayerStore } from '@/stores/player'
 import { useDynamicTheme } from '@/composables/useDynamicTheme'
 import type { Song } from '@/api/types'
+import SongContextMenu from './SongContextMenu.vue'
 
 const props = defineProps<{
   song: Song
@@ -73,10 +74,19 @@ const toggleFavorite = (e: Event) => {
         </button>
       </div>
 
+      <!-- 右上角更多按钮 (ContextMenu) -->
+      <div @click.stop class="absolute top-3 left-3 z-20">
+        <SongContextMenu :song="song">
+          <button class="p-1.5 rounded-full backdrop-blur-md bg-black/20 hover:bg-black/40 text-white transition-all opacity-0 group-hover/card:opacity-100 shadow-lg">
+            <MoreHorizontal class="w-4 h-4" />
+          </button>
+        </SongContextMenu>
+      </div>
+
       <!-- 右上角收藏按钮 (Hover显示) -->
       <button @click.stop="toggleFavorite"
         class="absolute top-3 right-3 p-1.5 rounded-full backdrop-blur-md bg-black/20 hover:bg-black/40 text-white transition-all z-10"
-        :class="song.isFavorited ? 'opacity-100' : 'opacity-0 group-hover/card:opacity-100'">
+        :class="song.isFavorited ? 'opacity-100' : 'opacity-0 group-hover/card:opacity-100 shadow-lg'">
         <Heart class="w-4 h-4 transition-colors"
           :class="song.isFavorited ? 'text-brand fill-brand' : 'text-white/90 hover:text-white'" />
       </button>

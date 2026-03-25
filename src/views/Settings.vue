@@ -250,7 +250,7 @@ const sections: any[] = [
               </div>
 
               <div v-else class="flex items-center gap-3 text-sm font-bold">
-                <template v-if="isEditing && (item.id === 'nickname' || item.id === 'email')">
+                <template v-if="isEditing && (item.id === 'username' || item.id === 'email')">
                   <input 
                     v-model="item.value.value" 
                     type="text" 
@@ -279,21 +279,26 @@ const sections: any[] = [
 
       <!-- Logout Confirmation Dialog -->
       <UIDialog v-model:open="showLogoutConfirm">
-        <UIDialogContent class="bg-[#12091a]/95 backdrop-blur-3xl border-brand-pink/20 text-foreground rounded-3xl max-w-[400px] p-8 shadow-[0_0_40px_rgba(255,0,85,0.15)] z-[200] overflow-hidden">
+        <UIDialogContent 
+          class="backdrop-blur-3xl rounded-3xl max-w-[400px] p-8 z-[200] overflow-hidden transition-all duration-300"
+          :class="[
+            appStore.theme === 'light' 
+              ? 'bg-white/90 border-brand/10 shadow-[0_20px_60px_rgba(255,0,85,0.1)]' 
+              : 'bg-[#12091a]/95 border-brand-pink/20 shadow-[0_0_40px_rgba(255,0,85,0.15)]'
+          ]"
+        >
           <!-- 装饰背景光 -->
-          <div class="absolute -top-20 -right-20 w-40 h-40 bg-brand/20 rounded-full blur-[50px] pointer-events-none"></div>
-          <div class="absolute -bottom-20 -left-20 w-40 h-40 bg-purple-600/20 rounded-full blur-[50px] pointer-events-none"></div>
+          <div class="absolute -top-20 -right-20 w-40 h-40 bg-brand/10 rounded-full blur-[50px] pointer-events-none"></div>
+          <div class="absolute -bottom-20 -left-20 w-40 h-40 bg-purple-600/10 rounded-full blur-[50px] pointer-events-none"></div>
 
           <div class="flex flex-col items-center text-center space-y-6 font-sans relative z-10">
-            <div class="w-16 h-16 rounded-full bg-brand/10 border border-brand/20 flex items-center justify-center relative shadow-[0_0_15px_rgba(255,0,85,0.2)]">
+            <div class="w-16 h-16 rounded-full bg-brand/10 border border-brand/20 flex items-center justify-center relative">
               <LogOut class="w-8 h-8 text-brand relative z-10" />
-              <!-- 光晕 -->
-              <div class="absolute inset-0 rounded-full bg-brand/20 blur-xl animate-pulse"></div>
             </div>
             
             <div class="space-y-3">
-              <h2 class="text-2xl font-bold tracking-tight text-white">确认退出吗？</h2>
-              <p class="text-[13px] text-white/50 leading-relaxed px-2 font-medium">
+              <h2 class="text-2xl font-bold tracking-tight" :class="appStore.theme === 'light' ? 'text-foreground' : 'text-white'">确认退出吗？</h2>
+              <p class="text-[13px] leading-relaxed px-2 font-medium" :class="appStore.theme === 'light' ? 'text-foreground/60' : 'text-white/50'">
                 退出后将中断当前的高保真沉浸体验，且无法使用云端同步功能。
               </p>
             </div>
@@ -301,7 +306,8 @@ const sections: any[] = [
             <div class="flex w-full gap-4 pt-4">
               <button 
                 @click="showLogoutConfirm = false"
-                class="flex-1 h-12 rounded-full border border-white/10 bg-transparent hover:bg-white/10 transition-all font-bold text-[13px] text-white/70 hover:text-white tracking-widest uppercase"
+                class="flex-1 h-12 rounded-full border transition-all font-bold text-[13px] tracking-widest uppercase"
+                :class="appStore.theme === 'light' ? 'border-foreground/10 text-foreground/60 hover:bg-foreground/5' : 'border-white/10 text-white/70 hover:bg-white/10'"
               >
                 再听一会儿
               </button>

@@ -1,14 +1,27 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import {
   SheetContent,
   SheetHeader,
   SheetTitle
 } from '@/components/ui/sheet'
 import { usePlayerStore } from '@/stores/player'
-import { Play, Music, Trash2, X } from 'lucide-vue-next'
+import { Play, Music, Trash2, X, AlertTriangle } from 'lucide-vue-next'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { useAppStore } from '@/stores/app'
 
 const playerStore = usePlayerStore()
+const appStore = useAppStore()
+const isClearDialogOpen = ref(false)
 
 const handlePlayTrack = (song: any) => {
   playerStore.play(song)
@@ -20,9 +33,8 @@ const handleRemoveTrack = (e: Event, songId: string) => {
 }
 
 const handleClearQueue = () => {
-  if (confirm('确定要清空播放队列吗？')) {
-    playerStore.clearPlaylist()
-  }
+  playerStore.clearPlaylist()
+  isClearDialogOpen.value = false
 }
 </script>
 
@@ -37,7 +49,7 @@ const handleClearQueue = () => {
           <span class="text-xs font-mono text-foreground/30 font-normal ml-1">({{ playerStore.playlist.length }}
             tracks)</span>
         </div>
-        <button v-if="playerStore.playlist.length > 0" @click="handleClearQueue"
+        <button v-if="playerStore.playlist.length > 0" @click="isClearDialogOpen = true"
           class="p-1.5 rounded-md hover:bg-foreground/5 text-foreground/20 hover:text-brand transition-all outline-none"
           title="清空队列">
           <Trash2 :size="16" />
@@ -86,6 +98,46 @@ const handleClearQueue = () => {
 
     <!-- Footer Space -->
     <div class="h-24 bg-gradient-to-t from-black/20 to-transparent pointer-events-none"></div>
+    <!-- Dialog for Clearing Queue -->
+    <Dialog v-model:open="isClearDialogOpen">
+      <DialogContent :class="[
+          'border-border sm:rounded-[24px] p-0 overflow-hidden max-w-[380px] shadow-brand transition-all duration-300',
+          appStore.theme === 'light' ? 'bg-white' : 'bg-background/95 backdrop-blur-3xl'
+        ]">
+        <DialogTitle class="sr-only">清空播放队列</DialogTitle>
+        
+        <div class="px-8 pt-8 pb-5 flex flex-col items-center">
+          <!-- Icon -->
+          <div class="w-16 h-16 rounded-full bg-brand/10 border border-brand/20 flex items-center justify-center mb-5 shadow-brand relative">
+            <AlertTriangle class="w-8 h-8 text-brand drop-shadow-[0_0_10px_var(--brand-glow)]" stroke-width="2.5" />
+            <div class="absolute inset-0 rounded-full bg-brand/10 blur-xl animate-pulse"></div>
+          </div>
+          
+          <h3 class="text-xl font-black text-foreground text-center mb-2 tracking-wide font-sans">
+            清空队列
+          </h3>
+          
+          <p class="text-foreground/40 text-[13px] text-center font-medium leading-relaxed font-sans px-2">
+            确定要清空当前的播放队列吗？此操作将停止当前播放。
+          </p>
+        </div>
+        
+        <div class="flex items-center gap-4 px-8 pb-8">
+          <button 
+            @click="isClearDialogOpen = false"
+            class="flex-1 h-11 rounded-full border border-border bg-transparent hover:bg-foreground/5 transition-all font-bold text-[13px] text-foreground/70 hover:text-foreground tracking-widest uppercase"
+          >
+            取消
+          </button>
+          <button 
+            @click="handleClearQueue"
+            class="flex-1 h-11 rounded-full bg-brand hover:brightness-110 text-primary-foreground transition-all font-bold text-[13px] tracking-widest uppercase shadow-brand hover:scale-[1.03] active:scale-[0.97]"
+          >
+            确认清空
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
   </SheetContent>
 </template>
 

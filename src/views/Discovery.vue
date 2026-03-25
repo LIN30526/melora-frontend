@@ -1,25 +1,18 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { 
-  Play, MoreHorizontal, ChevronRight, ListMusic, Plus
+  Play, MoreHorizontal, ChevronRight, ListMusic, Plus, Music, Shuffle
 } from 'lucide-vue-next'
 import { usePlayerStore } from '@/stores/player'
 import { useDynamicTheme } from '@/composables/useDynamicTheme'
 import SongCardSkeleton from '@/components/SongCardSkeleton.vue'
-import { getRecommendedPlaylists, getMyPlaylists, addSongToPlaylist } from '@/api/playlist'
+import { getRecommendedPlaylists, getMyPlaylists, getPlaylistDetail } from '@/api/playlist'
 import { getRecommendedSongs, getSongs } from '@/api/song'
 import type { Playlist, Song } from '@/api/types'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
-  DropdownMenuPortal
-} from '@/components/ui/dropdown-menu'
 import { toast } from 'vue-sonner'
+import { Button } from '@/components/ui/button'
+import SongContextMenu from '@/components/SongContextMenu.vue'
+import EmptyState from '@/components/EmptyState.vue'
 
 const playerStore = usePlayerStore()
 const { currentThemeColor } = useDynamicTheme()
@@ -32,7 +25,6 @@ const moods = ['全部', '放松', '专注', '运动', '派对', '伤感', '甜�
 
 const discoveryPlaylists = ref<any[]>([])
 const recommendedSongs = ref<Song[]>([])
-const myPlaylists = ref<Playlist[]>([])
 
 const fetchDiscoveryData = async (mood: string = '全部') => {
   try {
@@ -40,10 +32,9 @@ const fetchDiscoveryData = async (mood: string = '全部') => {
     const genre = mood === '全部' ? undefined : mood
     
     // 如果是“全部”，拉取推荐；如果是特定流派，拉取特定流派歌曲
-    const [playlistRes, songRes, myPlaylistRes] = await Promise.all([
+    const [playlistRes, songRes] = await Promise.all([
       getRecommendedPlaylists(10),
-      genre ? getSongs({ genre, page: 1, limit: 12 }) : getRecommendedSongs(6),
-      getMyPlaylists()
+      genre ? getSongs({ genre, page: 1, limit: 12 }) : getRecommendedSongs(6)
     ])
     
     if (playlistRes.code === 200) {
@@ -61,25 +52,11 @@ const fetchDiscoveryData = async (mood: string = '全部') => {
       // getSongs 返回的是 { records, total }，getRecommendedSongs 直接返回 List
       recommendedSongs.value = (songRes.data.records || songRes.data) as Song[]
     }
-
-    if (myPlaylistRes.code === 200) {
-      myPlaylists.value = myPlaylistRes.data
-    }
   } catch (err) {
     console.error('Failed to fetch discovery data:', err)
+    toast.error('加载发现页数据失败')
   } finally {
     isLoading.value = false
-  }
-}
-
-const handleAddSongToPlaylist = async (playlistId: string, songId: string) => {
-  try {
-    const res = await addSongToPlaylist(playlistId, songId)
-    if (res.code === 200) {
-      toast.success('已添加到歌单')
-    }
-  } catch (err) {
-    toast.error('添加失败')
   }
 }
 
@@ -93,14 +70,19 @@ onMounted(() => {
   fetchDiscoveryData()
 })
 
-const handlePlay = (playlist: any) => {
-  const mockSongs = [
-    { id: `disc-${playlist.id}-1`, title: playlist.title + ' Vol.1', artist: 'Melora Selection', duration: 240, coverUrl: playlist.img, musicUrl: '' },
-    { id: `disc-${playlist.id}-2`, title: playlist.title + ' Vol.2', artist: 'Various Artists', duration: 180, coverUrl: playlist.img, musicUrl: '' }
-  ]
-
-  playerStore.playlist = mockSongs
-  playerStore.play(mockSongs[0])
+const handlePlay = async (playlist: any) => {
+  try {
+    const res = await getPlaylistDetail(playlist.id)
+    if (res.code === 200 && res.data.songs && res.data.songs.length > 0) {
+      playerStore.setPlaylist(res.data.songs)
+      playerStore.play(res.data.songs[0])
+      toast.success(`正在播放歌单：${res.data.name}`)
+    } else {
+      toast.error('该歌单暂无歌曲')
+    }
+  } catch (e) {
+    toast.error('播放歌单失败')
+  }
 }
 
 const handleHover = (color: string) => {
@@ -109,6 +91,26 @@ const handleHover = (color: string) => {
 
 const handleLeave = () => {
   hoverColor.value = ''
+}
+const handlePlaySong = (song: Song) => {
+  playerStore.playWithContext(song)
+}
+
+const handleShufflePlay = () => {
+  if (recommendedSongs.value.length > 0) {
+    const shuffled = [...recommendedSongs.value].sort(() => Math.random() - 0.5)
+    playerStore.setPlaylist(shuffled)
+    playerStore.play(shuffled[0])
+    toast.success(`正在随机播放：${activeMood.value}风格精选`)
+  }
+}
+
+const handlePlayAll = () => {
+  if (recommendedSongs.value.length > 0) {
+    playerStore.setPlaylist(recommendedSongs.value)
+    playerStore.play(recommendedSongs.value[0])
+    toast.success(`正在播放：${activeMood.value}风格精选`)
+  }
 }
 </script>
 
@@ -150,8 +152,18 @@ const handleLeave = () => {
 
 
       <!-- Main Content Matrix (级联入场) -->
-      <div v-if="isLoading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-        <SongCardSkeleton v-for="i in 6" :key="i" />
+      <div v-if="isLoading" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 md:gap-x-6 gap-y-8 md:gap-y-10">
+        <SongCardSkeleton v-for="i in 10" :key="i" />
+      </div>
+
+      <div v-else-if="discoveryPlaylists.length === 0" class="py-10">
+        <EmptyState 
+          :icon="Music" 
+          title="没有找到歌单" 
+          description="当前氛围下暂无推荐歌单，换个心情试试吧？" 
+          action-text="返回全部"
+          @action="() => { activeMood = '全部'; fetchDiscoveryData('全部'); }"
+        />
       </div>
 
       <div 
@@ -172,9 +184,10 @@ const handleLeave = () => {
           <div class="relative aspect-square rounded-2xl overflow-hidden shadow-2xl transition-all duration-700 group-hover:-translate-y-1 group-hover:shadow-[0_20px_40px_rgba(0,0,0,0.4)] border border-foreground/5 group-hover:border-foreground/20"
                style="isolation: isolate; -webkit-mask-image: -webkit-radial-gradient(white, black); mask-image: radial-gradient(white, black);">
             <img 
-              :src="item.img" 
+              :src="item.img || defaultCover" 
               :alt="item.title"
               loading="lazy"
+              @error="onImageError"
               class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
             />
 
@@ -202,20 +215,11 @@ const handleLeave = () => {
                </span>
             </div>
 
-            <!-- 右上角添加歌单按钮 -->
-            <button @click.stop="toast.info('收藏歌单功能即将上线')"
-              class="absolute top-3 right-3 p-1.5 rounded-full backdrop-blur-md bg-black/20 hover:bg-black/40 text-white transition-all z-20 opacity-0 group-hover:opacity-100 hover:scale-110 active:scale-95"
-              title="添加到我的歌单"
-            >
-              <Plus class="w-4 h-4 transition-colors" stroke-width="2.5" />
-            </button>
-
             <!-- 底部内嵌信息条 -->
             <div class="absolute bottom-0 inset-x-0 p-3 pt-8 pointer-events-none flex flex-col justify-end text-left transition-all duration-300 z-10">
               <h3 class="text-white font-bold tracking-wide text-sm md:text-[15px] truncate drop-shadow-md group-hover:text-brand transition-colors pointer-events-auto" :title="item.title">
                 {{ item.title }}
               </h3>
-              <!-- 描述按照发现页的字体风格统一 (font-serif italic) -->
               <p class="text-white/70 text-[11px] md:text-xs mt-0.5 line-clamp-1 drop-shadow-sm pointer-events-auto font-serif italic">
                 {{ item.desc }}
               </p>
@@ -228,57 +232,61 @@ const handleLeave = () => {
       <div class="space-y-8 pt-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-500">
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-bold flex items-center gap-2 font-sans">
-            新曲直击
+            {{ activeMood === '全部' ? '新曲直击' : `${activeMood}风格精选` }}
           </h2>
-          <button class="text-foreground/50 hover:text-brand transition-colors flex items-center gap-1 group">
-            <ChevronRight :size="12" class="group-hover:translate-x-1 transition-transform" />
-          </button>
+          <div class="flex items-center gap-3">
+            <Button 
+                v-if="recommendedSongs.length > 0"
+                variant="ghost"
+                size="sm"
+                @click="handleShufflePlay"
+                class="rounded-full h-8 px-4 text-[10px] font-black uppercase tracking-widest gap-2 text-foreground/40 hover:text-brand hover:bg-brand/5 border-transparent hover:border-brand/20 transition-all"
+            >
+                <Shuffle :size="12" />
+                随机播放
+            </Button>
+            <Button 
+                v-if="recommendedSongs.length > 0"
+                size="sm"
+                @click="handlePlayAll"
+                class="rounded-full h-8 px-5 text-[10px] font-black bg-brand hover:bg-brand/90 text-white uppercase tracking-widest gap-2 shadow-lg shadow-brand/10 hover:scale-105 transition-all"
+            >
+                <Play :size="12" fill="currentColor" />
+                播放全部
+            </Button>
+          </div>
         </div>
 
+        <div v-if="!isLoading && recommendedSongs.length === 0">
+           <EmptyState 
+            title="暂无推荐新曲" 
+            description="你可以尝试切换其他风格，或者稍后再来。" 
+          />
+        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div 
             v-for="song in recommendedSongs" 
             :key="song.id"
+            @click="handlePlaySong(song)"
             class="flex items-center gap-4 p-3 rounded-xl hover:bg-foreground/5 transition-all duration-300 group cursor-pointer border border-transparent hover:border-foreground/5"
           >
-            <div @click="playerStore.play(song)" class="w-16 h-16 rounded-lg overflow-hidden bg-foreground/5 relative flex-shrink-0">
+            <div class="w-16 h-16 rounded-lg overflow-hidden bg-foreground/5 relative flex-shrink-0">
               <img :src="song.coverUrl || defaultCover" @error="onImageError" loading="lazy" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all" />
               <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 bg-black/20 transition-opacity">
                 <Play :size="16" fill="white" />
               </div>
             </div>
-             <div @click="playerStore.play(song)" class="flex-1 min-w-0">
+             <div class="flex-1 min-w-0">
                <p class="font-bold text-base truncate group-hover:text-brand transition-colors">{{ song.title }}</p>
                <p class="text-xs text-foreground/60 mt-0.5 font-serif italic">{{ song.artist }}</p>
              </div>
             
-            <DropdownMenu>
-              <DropdownMenuTrigger as-child>
-                <button class="opacity-0 group-hover:opacity-100 p-2 text-foreground/50 hover:text-foreground transition-opacity">
-                  <MoreHorizontal :size="18" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" class="bg-background/80 backdrop-blur-xl border-foreground/10 text-foreground">
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger class="gap-2 cursor-pointer focus:bg-brand/10 focus:text-brand">
-                    <Plus :size="14" /> 添加到歌单
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuPortal>
-                    <DropdownMenuSubContent class="bg-background/80 backdrop-blur-xl border-foreground/10 text-foreground min-w-[180px]">
-                      <DropdownMenuItem 
-                        v-for="p in myPlaylists" 
-                        :key="p.id"
-                        @click="handleAddSongToPlaylist(p.id, song.id)"
-                        class="gap-2 cursor-pointer focus:bg-brand/10 focus:text-brand"
-                      >
-                        <ListMusic :size="14" /> {{ p.name }}
-                      </DropdownMenuItem>
-                    </DropdownMenuSubContent>
-                  </DropdownMenuPortal>
-                </DropdownMenuSub>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <SongContextMenu :song="song">
+              <button class="opacity-0 group-hover:opacity-100 p-2 text-foreground/50 hover:text-foreground transition-opacity">
+                <MoreHorizontal :size="18" />
+              </button>
+            </SongContextMenu>
           </div>
         </div>
       </div>

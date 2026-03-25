@@ -31,6 +31,10 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
+      '/music': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
       '/login/oauth2': {
         target: 'http://localhost:8080',
         changeOrigin: true,

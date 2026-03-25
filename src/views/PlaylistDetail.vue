@@ -3,19 +3,19 @@ import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { 
   Play, Heart, MoreHorizontal, 
-  ChevronLeft, Share2, ChevronUp, ChevronDown
+  ChevronLeft, Share2, ChevronUp, ChevronDown,
+  Music, Pencil, Trash2, X, Camera
 } from 'lucide-vue-next'
 import { getPlaylistDetail } from '@/api/playlist'
 import { toggleFavoriteSong } from '@/api/song'
 import { Button } from '@/components/ui/button'
 import { useAppStore } from '@/stores/app'
-
-const appStore = useAppStore()
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
 import {
   Dialog,
@@ -33,8 +33,10 @@ import type { Song, Playlist } from '@/api/types'
 import { updatePlaylist, deletePlaylist, removeSongFromPlaylist, reorderPlaylistSongs } from '@/api/playlist'
 import { uploadCover } from '@/api/upload'
 import { toast } from 'vue-sonner'
-import { Music, Pencil, Trash2, X, Camera } from 'lucide-vue-next'
+import EmptyState from '@/components/EmptyState.vue'
+import SongContextMenu from '@/components/SongContextMenu.vue'
 
+const appStore = useAppStore()
 const route = useRoute()
 const router = useRouter()
 const playerStore = usePlayerStore()
@@ -47,17 +49,6 @@ const playlist = ref<Playlist | null>(null)
 const songs = ref<Song[]>([])
 const isLoading = ref(true)
 
-const mockSongs: Song[] = [
-  { id: '1', title: '晴天', artist: '周杰伦', duration: 269, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17' },
-  { id: '2', title: '青花瓷', artist: '周杰伦', duration: 239, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f' },
-  { id: '3', title: '爱你没差', artist: '周杰伦', duration: 280, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe' },
-  { id: '4', title: '稻香', artist: '周杰伦', duration: 223, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1534732806146-b3bf32171b48' },
-  { id: '5', title: '七里香', artist: '周杰伦', duration: 299, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1459749411177-042180ce673c' },
-  { id: '6', title: '搁浅', artist: '周杰伦', duration: 240, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1453090927415-5f45085b65c0' },
-  { id: '7', title: '花海', artist: '周杰伦', duration: 264, musicUrl: '', coverUrl: 'https://images.unsplash.com/photo-1496293455970-f8581aae0e3c' }
-]
-
-// const songs = ref<Song[]>(mockSongs)
 const scrollY = ref(0)
 const isStickyHeaderVisible = computed(() => scrollY.value > 400)
 
@@ -111,16 +102,14 @@ const formatDuration = (seconds: number) => {
 
 const handlePlayAll = () => {
   if (songs.value.length > 0) {
-    playerStore.playlist = [...songs.value]
+    playerStore.setPlaylist(songs.value)
     playerStore.play(songs.value[0])
   }
 }
 
 const handlePlaySong = (song: Song) => {
-  // 播放单曲时，也将当前歌单设置为播放队列，以便切歌
-  if (playerStore.playlist !== songs.value) {
-    playerStore.playlist = [...songs.value]
-  }
+  // If the playlist has changed or isn't set, update it
+  playerStore.setPlaylist(songs.value)
   playerStore.play(song)
 }
 
@@ -245,12 +234,7 @@ const onImageError = (e: Event) => {
 
 const handleShare = () => {
   // 模拟分享逻辑
-  alert('分享链接已复制到剪贴板')
-}
-
-const handleMore = () => {
-  // 模拟更多操作逻辑
-  console.log('更多操作：编辑、删除、下载等')
+  toast.success('分享链接已复制到剪贴板')
 }
 
 const coverInput = ref<HTMLInputElement | null>(null)
@@ -282,7 +266,7 @@ const handleCoverChange = async (event: Event) => {
 </script>
 
 <template>
-  <div class="relative min-h-screen pb-24 -mt-6">
+  <div class="relative min-h-screen pb-24 -mt-6 font-sans">
     <!-- Sticky Condensed Header -->
     <div 
       class="fixed top-0 left-0 right-0 h-16 bg-[#0E0A14]/80 backdrop-blur-2xl border-b border-foreground/5 z-50 px-6 flex items-center justify-between transition-all duration-300 pointer-events-none opacity-0 translate-y-[-10px]"
@@ -314,7 +298,7 @@ const handleCoverChange = async (event: Event) => {
       </button>
 
       <!-- Clean Header -->
-      <div class="flex flex-col md:flex-row gap-10 md:items-end mb-12 relative">
+      <div class="flex flex-col md:flex-row gap-10 md:items-end mb-12 relative animate-in fade-in slide-in-from-top-4 duration-1000">
         <!-- Cover Art -->
         <div class="shrink-0">
           <div 
@@ -344,7 +328,7 @@ const handleCoverChange = async (event: Event) => {
         <!-- Info -->
         <div v-if="playlist" class="flex flex-col gap-5 flex-1 pb-2">
           <div class="space-y-3">
-            <h1 class="text-3xl md:text-5xl font-black text-foreground tracking-tight leading-tight font-sans">
+            <h1 class="text-3xl md:text-5xl font-black text-foreground tracking-tight leading-tight">
               {{ playlist.name }}
             </h1>
             <p v-if="playlist.description" class="text-foreground/40 text-xs md:text-sm max-w-2xl leading-relaxed font-serif italic">
@@ -354,7 +338,7 @@ const handleCoverChange = async (event: Event) => {
 
           <!-- Actions & Stats -->
           <div class="flex items-center gap-5">
-            <Button @click="handlePlayAll" class="rounded-full bg-brand hover:scale-105 active:scale-95 text-primary-foreground px-8 h-12 gap-3 text-sm font-black shadow-lg transition-all">
+            <Button v-if="songs.length > 0" @click="handlePlayAll" class="rounded-full bg-brand hover:scale-105 active:scale-95 text-primary-foreground px-8 h-12 gap-3 text-sm font-black shadow-lg shadow-brand/20 transition-all">
               <Play class="w-4 h-4" fill="currentColor" />
               播放全部
             </Button>
@@ -382,11 +366,11 @@ const handleCoverChange = async (event: Event) => {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" class="w-44 bg-popover/90 dark:bg-popover/95 backdrop-blur-xl border-border rounded-2xl p-2 shadow-2xl flex flex-col gap-1">
                   <DropdownMenuItem @click="handleEdit" class="gap-3 cursor-pointer rounded-xl focus:bg-brand/10 focus:text-brand py-2.5 px-3 transition-all outline-none text-foreground/90 group">
-                    <Pencil :size="16" class="text-brand drop-shadow-[0_0_5px_var(--brand-glow)]" /> <span class="text-[13px] font-bold tracking-wide font-sans group-hover:translate-x-0.5 transition-transform">编辑歌单信息</span>
+                    <Pencil :size="16" class="text-brand" /> <span class="text-[13px] font-bold group-hover:translate-x-0.5 transition-transform">编辑歌单信息</span>
                   </DropdownMenuItem>
-                  <div class="h-px bg-border my-1 mx-2 opacity-30"></div>
+                  <DropdownMenuSeparator class="opacity-30 mx-2" />
                   <DropdownMenuItem @click="isDeleteOpen = true" class="gap-3 cursor-pointer rounded-xl focus:bg-brand/10 focus:text-brand py-2.5 px-3 transition-all outline-none group text-foreground/90">
-                    <Trash2 :size="16" class="text-brand/70 group-hover:text-brand transition-colors" /> <span class="text-[13px] font-bold tracking-wide font-sans group-hover:translate-x-0.5 transition-transform text-foreground/90">删除此歌单</span>
+                    <Trash2 :size="16" class="text-brand/70 group-hover:text-brand transition-colors" /> <span class="text-[13px] font-bold group-hover:translate-x-0.5 transition-transform text-foreground/90">删除此歌单</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -395,26 +379,15 @@ const handleCoverChange = async (event: Event) => {
         </div>
       </div>
 
-      <!-- Empty State -->
-      <div v-if="!isLoading && songs.length === 0" class="flex flex-col items-center justify-center py-24 gap-4 animate-in fade-in zoom-in duration-700">
-        <div class="w-20 h-20 rounded-full bg-foreground/5 flex items-center justify-center text-foreground/20">
-          <Music :size="40" stroke-width="1" />
-        </div>
-        <div class="text-center space-y-1">
-          <p class="text-foreground/60 font-medium">这个歌单还没有歌曲</p>
-          <p class="text-foreground/30 text-xs font-serif italic">去“发现”看看那些动人心弦的旋律吧</p>
-        </div>
-        <Button @click="router.push('/discovery')" variant="outline" class="mt-4 border-foreground/10 text-foreground/60 hover:text-brand hover:border-brand/50 transition-all rounded-full px-8">
-          探索更多
-        </Button>
+      <!-- Main Content Area -->
+      <div v-if="isLoading" class="space-y-4">
+        <div v-for="i in 5" :key="i" class="h-20 w-full bg-foreground/5 rounded-2xl animate-pulse"></div>
       </div>
 
       <!-- Songs List -->
-      <div v-else class="bg-foreground/[0.04] backdrop-blur-[80px] rounded-[1.5rem] border border-foreground/5 p-3 md:p-5 mb-20 shadow-[0_24px_64px_rgba(0,0,0,0.4)] relative overflow-hidden group/glass">
+      <div v-else-if="songs.length > 0" class="bg-foreground/[0.02] backdrop-blur-3xl rounded-3xl border border-foreground/5 p-2 md:p-4 mb-20 shadow-2xl relative overflow-hidden group/glass">
         <!-- Shine Effect -->
-        <div class="absolute inset-0 bg-gradient-to-tr from-white/[0.02] to-transparent pointer-events-none"></div>
-        <!-- Subtle Top Highlight -->
-        <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-tr from-white/[0.01] to-transparent pointer-events-none"></div>
         
         <div class="flex flex-col gap-1">
           <div 
@@ -435,44 +408,58 @@ const handleCoverChange = async (event: Event) => {
 
             <!-- Info -->
             <div class="flex items-center gap-5 flex-1 min-w-0">
-              <div @click.stop="handlePlaySong(song)" class="relative w-12 h-12 rounded-xl overflow-hidden shadow-lg bg-foreground/5 cursor-pointer">
-                <img :src="song.coverUrl || defaultCover" @error="onImageError" loading="lazy" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+              <div @click.stop="handlePlaySong(song)" class="relative w-12 h-12 rounded-xl overflow-hidden shadow-lg bg-foreground/5 cursor-pointer group-hover:scale-105 transition-transform">
+                <img :src="song.coverUrl || defaultCover" @error="onImageError" loading="lazy" class="w-full h-full object-cover" />
               </div>
               <div class="flex flex-col min-w-0">
                 <span class="text-[15px] font-bold text-foreground/90 truncate group-hover:text-brand transition-colors font-sans">{{ song.title }}</span>
                 <span class="text-[12px] text-foreground/30 truncate mt-0.5 font-serif italic group-hover:text-foreground/50 transition-colors">{{ song.artist }}</span>
               </div>
-
             </div>
-
-
 
             <!-- Time & Tools -->
             <div class="flex items-center gap-8">
               <span class="text-[12px] font-mono text-foreground/10 group-hover:text-foreground/40 transition-colors">{{ formatDuration(song.duration) }}</span>
-              <DropdownMenu>
-                <DropdownMenuTrigger as-child>
-                  <button class="opacity-0 group-hover:opacity-100 p-1 text-foreground/20 hover:text-foreground transition-all">
-                    <MoreHorizontal :size="16" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" class="w-44 bg-popover/95 backdrop-blur-xl border-border rounded-2xl p-2 shadow-2xl flex flex-col gap-1">
-                  <DropdownMenuItem @click="handleMoveUp(index)" :disabled="index === 0" class="gap-3 cursor-pointer rounded-xl focus:bg-accent focus:text-accent-foreground py-2.5 px-3 transition-colors outline-none text-foreground/90 disabled:opacity-30 group">
-                    <ChevronUp :size="16" class="text-foreground/40 group-hover:text-brand transition-colors" /> <span class="text-[13px] font-medium tracking-wide font-sans group-hover:translate-x-0.5 transition-transform">上移</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem @click="handleMoveDown(index)" :disabled="index === songs.length - 1" class="gap-3 cursor-pointer rounded-xl focus:bg-accent focus:text-accent-foreground py-2.5 px-3 transition-colors outline-none text-foreground/90 disabled:opacity-30 group">
-                    <ChevronDown :size="16" class="text-foreground/40 group-hover:text-brand transition-colors" /> <span class="text-[13px] font-medium tracking-wide font-sans group-hover:translate-x-0.5 transition-transform">下移</span>
-                  </DropdownMenuItem>
-                  <div class="h-px bg-border my-1 mx-2 opacity-30"></div>
-                  <DropdownMenuItem @click="handleRemoveSong(song.id)" class="gap-3 cursor-pointer rounded-xl focus:bg-destructive/10 focus:text-destructive text-destructive py-2.5 px-3 transition-colors outline-none group">
-                    <Trash2 :size="16" class="text-destructive/70 group-hover:text-destructive transition-colors" /> <span class="text-[13px] font-medium tracking-wide font-sans group-hover:translate-x-0.5 transition-transform">从歌单移除</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              
+              <SongContextMenu :song="song">
+                <template #extra-top>
+                    <DropdownMenuItem @click="handleMoveUp(index)" :disabled="index === 0" class="gap-3 cursor-pointer focus:bg-brand/10 focus:text-brand disabled:opacity-30">
+                        <ChevronUp :size="16" />
+                        <span>上移</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem @click="handleMoveDown(index)" :disabled="index === songs.length - 1" class="gap-3 cursor-pointer focus:bg-brand/10 focus:text-brand disabled:opacity-30">
+                        <ChevronDown :size="16" />
+                        <span>下移</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator class="bg-foreground/5" />
+                </template>
+                
+                <template #extra-bottom>
+                    <DropdownMenuSeparator class="bg-foreground/5" />
+                    <DropdownMenuItem @click="handleRemoveSong(song.id)" class="gap-3 cursor-pointer focus:bg-red-500/10 text-red-500 focus:text-red-500">
+                        <Trash2 :size="16" />
+                        <span>从歌单移除</span>
+                    </DropdownMenuItem>
+                </template>
+
+                <button class="opacity-0 group-hover:opacity-100 p-2 text-foreground/20 hover:text-foreground transition-all">
+                  <MoreHorizontal :size="18" />
+                </button>
+              </SongContextMenu>
             </div>
           </div>
         </div>
       </div>
+
+      <!-- Empty State -->
+      <EmptyState 
+        v-else 
+        :icon="Music" 
+        title="这个歌单还没有歌曲" 
+        description="去“发现”看看那些动人心弦的旋律吧。音符在等待你的指名。" 
+        action-text="探索更多"
+        @action="router.push('/discovery')"
+      />
 
       <!-- Edit Dialog -->
       <Dialog v-model:open="isEditOpen">

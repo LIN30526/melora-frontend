@@ -3,12 +3,13 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { Heart, Play, Activity, Flame, TrendingUp, TrendingDown, Minus, Plus } from 'lucide-vue-next'
 import SongCard from '@/components/SongCard.vue'
 import SongCardSkeleton from '@/components/SongCardSkeleton.vue'
-import type { Song } from '@/api/types'
+import type { Song, Playlist } from '@/api/types'
 import { usePlayerStore } from '@/stores/player'
-import { getRecommendedSongs, toggleFavoriteSong } from '@/api/song'
-import { getRecommendedPlaylists } from '@/api/playlist'
+import { getRecommendedSongs, toggleFavoriteSong, getSongs } from '@/api/song'
+import { getRecommendedPlaylists, getPlaylistDetail } from '@/api/playlist'
 import { toast } from 'vue-sonner'
-import type { Playlist } from '@/api/types'
+import { Button } from '@/components/ui/button'
+import { Shuffle } from 'lucide-vue-next'
 
 const playerStore = usePlayerStore()
 const currentSlide = ref(0)
@@ -16,7 +17,8 @@ const isLoading = ref(true)
 let timer: ReturnType<typeof setInterval> | null = null
 
 // --- Data ---
-const carouselSlides = [
+const carouselSongs = ref<Song[]>([])
+const carouselSlides = ref([
   {
     tag: "本周主打推荐",
     title: "华语流行风暴",
@@ -26,7 +28,7 @@ const carouselSlides = [
   {
     tag: "首发数字专辑",
     title: "最伟大的作品",
-    description: "穿越时空的音符，周杰伦带你开启属于世代的音乐盛宴。华语乐坛的极致展现。",
+    description: "穿越时空的音符，带你开启属于世代的音乐盛宴。华语乐坛的极致展现。",
     image: "https://images.unsplash.com/photo-1511379938547-c1f69419868d?q=80&w=2564&auto=format&fit=crop"
   },
   {
@@ -35,35 +37,34 @@ const carouselSlides = [
     description: "告五人、草东没有派对的现场录音精选。年轻世代的态度，戴上耳机，坠入狂欢。",
     image: "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?q=80&w=2564&auto=format&fit=crop"
   }
-]
+])
 
 const recommendedPlaylists = ref<Playlist[]>([])
-
-const topCharts = [
-  { rank: "01", title: "夜曲", artist: "周杰伦", trend: "up", isNew: false, cover: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=200&auto=format&fit=crop" },
-  { rank: "02", title: "悬溺", artist: "葛东琪", trend: "up", isNew: true, cover: "https://images.unsplash.com/photo-1514525253361-bee8718a300c?q=80&w=200&auto=format&fit=crop" },
-  { rank: "03", title: "诀爱", artist: "詹雯婷", trend: "same", isNew: false, cover: "https://images.unsplash.com/photo-1493225255756-d9584f8606e9?q=80&w=200&auto=format&fit=crop" },
-  { rank: "04", title: "乌梅子酱", artist: "李荣浩", trend: "down", isNew: false, cover: "https://images.unsplash.com/photo-1459749411177-042180ce673c?q=80&w=200&auto=format&fit=crop" },
-  { rank: "05", title: "孤勇者", artist: "陈奕迅", trend: "up", isNew: false, cover: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=200&auto=format&fit=crop" },
-  { rank: "06", title: "海底", artist: "一支榴莲", trend: "down", isNew: false, cover: "https://images.unsplash.com/photo-1453738773917-9c3f1bda6754?q=80&w=200&auto=format&fit=crop" },
-  { rank: "07", title: "想见你", artist: "八三夭", trend: "same", isNew: false, cover: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=200&auto=format&fit=crop" },
-]
-
+const topCharts = ref<Song[]>([])
 const recommendedSongs = ref<Song[]>([])
 
 const fetchHomeData = async () => {
   isLoading.value = true
   try {
-    const [songsRes, playlistsRes] = await Promise.all([
+    const [songsRes, playlistsRes, chartsRes] = await Promise.all([
       getRecommendedSongs(10),
-      getRecommendedPlaylists(5)
+      getRecommendedPlaylists(5),
+      getSongs({ limit: 10 })
     ])
 
     if (songsRes.code === 200) {
-      recommendedSongs.value = songsRes.data.records || songsRes.data || []
+      recommendedSongs.value = (songsRes.data.records || songsRes.data || []).slice(0, 10)
+      // Use some recommended songs for the carousel background if available
+      const slides = songsRes.data.records || songsRes.data || []
+      if (slides.length > 0) {
+        carouselSongs.value = slides.slice(0, 3)
+      }
     }
     if (playlistsRes.code === 200) {
       recommendedPlaylists.value = playlistsRes.data || []
+    }
+    if (chartsRes.code === 200) {
+      topCharts.value = chartsRes.data.records || []
     }
   } catch (err) {
     console.error('Failed to fetch home data:', err)
@@ -77,7 +78,7 @@ onMounted(() => {
   fetchHomeData()
 
   timer = setInterval(() => {
-    currentSlide.value = (currentSlide.value + 1) % carouselSlides.length
+    currentSlide.value = (currentSlide.value + 1) % carouselSlides.value.length
   }, 6000)
 })
 
@@ -86,34 +87,40 @@ onUnmounted(() => {
 })
 
 const handlePlaySong = (song: Song) => {
-  playerStore.play(song)
+  playerStore.playWithContext(song)
 }
 
-const handlePlayPlaylist = (playlist: any) => {
-  // 模拟歌单歌曲
-  const mockSongs: Song[] = [
-    { id: `hp-${playlist.title}-1`, title: '晴天', artist: '周杰伦', duration: 269, coverUrl: playlist.img, musicUrl: '' },
-    { id: `hp-${playlist.title}-2`, title: '七里香', artist: '周杰伦', duration: 299, coverUrl: playlist.img, musicUrl: '' },
-    { id: `hp-${playlist.title}-3`, title: '稻香', artist: '周杰伦', duration: 223, coverUrl: playlist.img, musicUrl: '' }
-  ]
-  playerStore.playlist = mockSongs
-  playerStore.play(mockSongs[0])
-
-}
-
-const handlePlayChartTrack = (track: any) => {
-  const song: Song = {
-    id: `chart-${track.rank}`,
-    title: track.title,
-    artist: track.artist,
-    coverUrl: track.cover,
-    duration: 0,
-    musicUrl: ''
+const handlePlayAllSongs = (songs: Song[], title: string) => {
+  if (songs.length > 0) {
+    playerStore.setPlaylist(songs)
+    playerStore.play(songs[0])
+    toast.success(`正在播放：${title}`)
   }
-  playerStore.play(song)
-  // 如果当前队列不包含这首歌，可以考虑加入队列
-  if (!playerStore.playlist.find(s => s.id === song.id)) {
-    playerStore.playlist.push(song)
+}
+
+const handlePlayPlaylist = async (playlist: Playlist) => {
+  try {
+    const res = await getPlaylistDetail(playlist.id)
+    if (res.code === 200 && res.data.songs && res.data.songs.length > 0) {
+      playerStore.setPlaylist(res.data.songs)
+      playerStore.play(res.data.songs[0])
+      toast.success(`正在播放歌单：${res.data.name}`)
+    } else {
+      toast.error('该歌单暂无歌曲')
+    }
+  } catch (e) {
+    toast.error('播放歌单失败')
+  }
+}
+
+const handlePlayChartTrack = (song: Song) => {
+  // 播放全榜单，从当前选中的歌曲开始
+  const startIndex = topCharts.value.findIndex(s => s.id === song.id)
+  if (startIndex !== -1) {
+    playerStore.setPlaylist(topCharts.value)
+    playerStore.play(topCharts.value[startIndex])
+  } else {
+    playerStore.play(song)
   }
 }
 
@@ -132,6 +139,14 @@ const handleToggleFavorite = async (song: Song) => {
     toast.error('操作失败，请重试')
   }
 }
+const handleShufflePlay = (songs: Song[], title: string) => {
+  if (songs.length > 0) {
+    const shuffled = [...songs].sort(() => Math.random() - 0.5)
+    playerStore.setPlaylist(shuffled)
+    playerStore.play(shuffled[0])
+    toast.success(`正在随机播放：${title}`)
+  }
+}
 </script>
 
 <template>
@@ -146,27 +161,36 @@ const handleToggleFavorite = async (song: Song) => {
           class="absolute inset-0 transition-opacity duration-1000 ease-in-out"
           :class="index === currentSlide ? 'opacity-100 z-10' : 'opacity-0 z-0'"
         >
-          <!-- 背景图蒙版 (带视差放大动画) -->
-          <div class="absolute inset-0 bg-cover bg-center mix-blend-screen opacity-[0.45] group-hover:opacity-60 transform scale-100 group-hover:scale-105 transition-all duration-[4s]" :style="{ backgroundImage: `url('${slide.image}')` }"></div>
+          <!-- 背景图蒙版 (带视差放大动画) - 使用推荐歌曲封面作为备选 -->
+          <div class="absolute inset-0 bg-cover bg-center mix-blend-screen opacity-[0.45] group-hover:opacity-60 transform scale-100 group-hover:scale-105 transition-all duration-[4s]" 
+               :style="{ backgroundImage: `url('${(carouselSongs[index] && carouselSongs[index].coverUrl) || slide.image}')` }"></div>
           <div class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-background/80 to-transparent flex flex-col justify-end pointer-events-none z-0"></div>
 
           <!-- 内容区 -->
           <div class="absolute inset-0 p-12 flex flex-col justify-center z-10 pointer-events-none">
             <div class="flex items-center gap-3 mb-4">
               <div class="w-1.5 h-1.5 rounded-full bg-brand animate-[pulse-fast_2s_infinite] shadow-[0_0_10px_var(--brand-pink)]"></div>
-              <span class="text-[11px] font-bold tracking-[0.2em] text-brand uppercase">{{ slide.tag }}</span>
+              <span class="text-[11px] font-bold tracking-[0.2em] text-brand uppercase">{{ carouselSongs[index]?.title || slide.tag }}</span>
             </div>
             
-            <h1 class="text-4xl md:text-[56px] lg:text-[72px] font-black tracking-tighter leading-[1.1] text-foreground mb-4 w-4/5 drop-shadow-2xl font-sans">{{ slide.title }}</h1>
-            <p class="text-[13px] md:text-[14px] text-foreground/70 max-w-md leading-relaxed font-sans font-light mb-6 md:mb-10 group-hover:text-foreground/90 transition-colors">{{ slide.description }}</p>
+            <h1 class="text-4xl md:text-[56px] lg:text-[72px] font-black tracking-tighter leading-[1.1] text-foreground mb-4 w-4/5 drop-shadow-2xl font-sans">
+              {{ carouselSongs[index]?.title || slide.title }}
+            </h1>
+            <p class="text-[13px] md:text-[14px] text-foreground/70 max-w-md leading-relaxed font-sans font-light mb-6 md:mb-10 group-hover:text-foreground/90 transition-colors">
+              {{ carouselSongs[index]?.artist ? `来自 ${carouselSongs[index].artist} 的最新单曲。` : slide.description }}
+            </p>
 
 
             <div class="flex gap-4 items-center pointer-events-auto">
-              <button class="flex items-center gap-2 bg-brand hover:bg-white hover:text-black text-primary-foreground px-10 py-4 rounded-full font-bold text-[14px] tracking-widest transition-all duration-300 shadow-[0_0_20px_rgba(255,0,85,0.4)] hover:shadow-[0_0_30px_rgba(255,255,255,0.5)] hover:-translate-y-1">
-                启动引擎
+              <button 
+                @click="carouselSongs[index] ? handlePlaySong(carouselSongs[index]) : null"
+                class="flex items-center gap-2 bg-brand hover:bg-white hover:text-black text-primary-foreground px-10 py-4 rounded-full font-bold text-[14px] tracking-widest transition-all duration-300 shadow-[0_0_20px_rgba(255,0,85,0.4)] hover:shadow-[0_0_30px_rgba(255,255,255,0.5)] hover:-translate-y-1">
+                立即播放
               </button>
-              <button class="w-14 h-14 rounded-full border border-foreground/20 flex items-center justify-center text-foreground/80 hover:text-foreground hover:bg-foreground/10 hover:border-brand/50 transition-all duration-300 backdrop-blur-sm hover:-translate-y-1 hover:shadow-[0_0_20px_rgba(255,0,85,0.2)]">
-                <Heart :size="22" />
+              <button 
+                @click="carouselSongs[index] ? handleToggleFavorite(carouselSongs[index]) : null"
+                class="w-14 h-14 rounded-full border border-foreground/20 flex items-center justify-center text-foreground/80 hover:text-foreground hover:bg-foreground/10 hover:border-brand/50 transition-all duration-300 backdrop-blur-sm hover:-translate-y-1 hover:shadow-[0_0_20px_rgba(255,0,85,0.2)]">
+                <Heart :size="22" :class="carouselSongs[index]?.isFavorited ? 'fill-brand text-brand' : ''" />
               </button>
             </div>
           </div>
@@ -199,26 +223,34 @@ const handleToggleFavorite = async (song: Song) => {
             </h3>
 
 
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-1.5">
                <span class="text-[9px] font-mono font-bold text-foreground/50 border border-foreground/10 px-2 py-0.5 rounded-lg">TOP 10</span>
                <Flame class="text-brand w-4 h-4 opacity-80" />
             </div>
+
+            <button 
+              @click="handlePlayAllSongs(topCharts, '巅峰榜单')"
+              class="ml-auto w-8 h-8 rounded-full bg-brand/10 hover:bg-brand text-brand hover:text-white transition-all flex items-center justify-center shadow-lg hover:shadow-brand/20 group/playall" title="播放全部">
+              <Play :size="14" fill="currentColor" class="group-hover/playall:scale-110 transition-transform" />
+            </button>
           </div>
 
           <div class="flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-1 pr-2 relative z-10">
             <div
               v-for="(track, i) in topCharts"
-              :key="i"
+              :key="track.id"
               @click="handlePlayChartTrack(track)"
               class="flex items-center gap-4 p-2.5 rounded-2xl transition-all duration-300 group cursor-pointer hover:bg-foreground/5 border border-transparent hover:pl-4 hover:border-l-[var(--brand-pink)]/30 hover:bg-foreground/[0.02]"
             >
               <!-- 排名数字放大，更强的视觉冲击力 -->
               <div class="w-8 shrink-0 text-center">
-                <span class="font-black text-[18px] md:text-[20px] italic drop-shadow-sm transition-colors" :class="i < 3 ? 'text-brand' : 'text-foreground/40 group-hover:text-foreground/60'">{{ track.rank }}</span>
+                <span class="font-black text-[18px] md:text-[20px] italic drop-shadow-sm transition-colors" :class="i < 3 ? 'text-brand' : 'text-foreground/40 group-hover:text-foreground/60'">
+                  {{ String(i + 1).padStart(2, '0') }}
+                </span>
               </div>
               
               <div class="relative w-10 h-10 rounded-xl overflow-hidden shrink-0 shadow-lg group-hover:shadow-[0_0_15px_rgba(255,255,255,0.15)] transition-shadow border border-foreground/5">
-                <img :src="track.cover" :alt="track.title" loading="lazy" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity group-hover:scale-105 duration-500" />
+                <img :src="track.coverUrl" :alt="track.title" loading="lazy" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity group-hover:scale-105 duration-500" />
                 <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 backdrop-blur-[1px] bg-black/20">
                   <Play fill="white" stroke="white" :size="14" class="ml-0.5" />
                 </div>
@@ -227,14 +259,12 @@ const handleToggleFavorite = async (song: Song) => {
               <div class="flex-1 min-w-0 flex flex-col justify-center">
                 <div class="flex items-center gap-2">
                   <span class="text-[14px] tracking-wide font-extrabold text-foreground group-hover:text-brand transition-colors truncate">{{ track.title }}</span>
-                  <span v-if="track.isNew" class="text-[8px] font-bold px-1.5 py-0.5 rounded-sm bg-brand/10 text-brand border border-brand/20">NEW</span>
                 </div>
                 <span class="text-[11px] text-foreground/50 font-medium group-hover:text-foreground/70 transition-colors truncate mt-0.5 font-serif italic">{{ track.artist }}</span>
               </div>
 
               <div class="shrink-0 flex items-center justify-center w-6 opacity-60 group-hover:opacity-100 transition-opacity">
-                <TrendingUp v-if="track.trend === 'up'" class="text-brand w-4 h-4" />
-                <TrendingDown v-else-if="track.trend === 'down'" class="text-green-400 w-4 h-4" />
+                <TrendingUp v-if="i < 3" class="text-brand w-4 h-4" />
                 <Minus v-else class="text-foreground/50 w-4 h-4" />
               </div>
             </div>
@@ -252,6 +282,25 @@ const handleToggleFavorite = async (song: Song) => {
              <div class="w-1.5 h-6 bg-gradient-to-b from-blue-500 to-cyan-400 rounded-full"></div>
             推荐单曲
           </h2>
+          <div class="flex items-center gap-3">
+            <Button 
+                variant="ghost"
+                size="sm"
+                @click="handleShufflePlay(recommendedSongs, '推荐单曲')"
+                class="rounded-full h-8 px-4 text-[10px] font-black uppercase tracking-widest gap-2 text-foreground/40 hover:text-brand hover:bg-brand/5 border-transparent hover:border-brand/20 transition-all"
+            >
+                <Shuffle :size="12" />
+                随机播放
+            </Button>
+            <Button 
+                size="sm"
+                @click="handlePlayAllSongs(recommendedSongs, '推荐单曲')"
+                class="rounded-full h-8 px-5 text-[10px] font-black bg-brand hover:bg-brand/90 text-white uppercase tracking-widest gap-2 shadow-lg shadow-brand/10 hover:scale-105 transition-all"
+            >
+                <Play :size="12" fill="currentColor" />
+                播放全部
+            </Button>
+          </div>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-8 min-h-[300px]">
