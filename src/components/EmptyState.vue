@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { LucideIcon } from 'lucide-vue-next'
+import type { LucideIcon } from 'lucide-vue-next'
 
 interface Props {
-  icon?: any
+  icon?: LucideIcon
   title: string
   description?: string
   actionText?: string
