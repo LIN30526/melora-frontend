@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
   Home, Compass, Sparkles, Clock, Heart, Disc, Search, X, Bell, Activity, Zap, Coffee, CloudRain,
-  ArrowRight, Moon, Sun, Settings, LogOut, Trash2, Menu, Monitor
+  ArrowRight, Moon, Sun, Settings, LogOut, Trash2, Menu, Monitor, TrendingUp
 } from 'lucide-vue-next'
 
 import PlayerIsland from './PlayerIsland.vue'
@@ -12,6 +12,7 @@ import { useDynamicTheme } from '@/composables/useDynamicTheme'
 import { useAppStore } from '@/stores/app'
 import { useUserStore } from '@/stores/user'
 import { logoutApi } from '@/api/auth'
+import { getHotKeywords } from '@/api/search'
 import { toast } from 'vue-sonner'
 import {
   Dialog as UIDialog,
@@ -33,8 +34,9 @@ const isUserMenuOpen = ref(false)
 const isMobileMenuOpen = ref(false)
 const showLogoutConfirm = ref(false)
 const searchInputRef = ref<HTMLInputElement | null>(null)
-
 const headerSearchInputRef = ref<HTMLInputElement | null>(null)
+
+const hotKeywords = ref<string[]>([])
 
 // --- Data ---
 const menuItems = [
@@ -46,8 +48,6 @@ const menuItems = [
   { name: 'MyPlaylists', path: '/my/playlists', label: '歌单', icon: Disc },
 ]
 
-const searchHistory = computed(() => appStore.searchHistory)
-
 const recommendedSearches = [
   { title: "华语流行风暴", icon: Zap },
   { title: "深夜 Lo-Fi 节奏", icon: Coffee },
@@ -55,7 +55,24 @@ const recommendedSearches = [
   { title: "治愈系清澈女声", icon: Activity }
 ]
 
-// Keyboard shortcut for Command Palette
+const searchHistory = computed(() => appStore.searchHistory)
+
+const fetchHotKeywords = async () => {
+  try {
+    const res = await getHotKeywords(10)
+    if (res.code === 200) {
+      hotKeywords.value = res.data
+    }
+  } catch (err) {
+    console.error('Failed to fetch hot keywords:', err)
+  }
+}
+
+// --- Methods ---
+const navigateTo = (path: string) => {
+  router.push(path)
+}
+
 const handleKeyDown = (e: KeyboardEvent) => {
   if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
     e.preventDefault()
@@ -68,33 +85,6 @@ const handleKeyDown = (e: KeyboardEvent) => {
   }
 }
 
-onMounted(() => {
-  window.addEventListener('keydown', handleKeyDown)
-})
-
-// Debounced search logic (optional implementation if needed for real auto-complete later)
-watch(headerSearchQuery, () => {
-  // Logic for auto-suggestions could go here
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', handleKeyDown)
-})
-
-// Auto focus search input
-const openSearch = () => {
-  isSearchOpen.value = true
-  nextTick(() => {
-    setTimeout(() => {
-      searchInputRef.value?.focus()
-    }, 100)
-  })
-}
-
-const navigateTo = (path: string) => {
-  router.push(path)
-}
-
 const handleHeaderBlur = () => {
   setTimeout(() => {
     isHeaderDropdownOpen.value = false
@@ -103,9 +93,7 @@ const handleHeaderBlur = () => {
 
 const handleSearch = (query: string) => {
   if (!query.trim()) return
-
   appStore.addSearchHistory(query)
-
   router.push({ path: '/search', query: { q: query.trim() } })
   isSearchOpen.value = false
   isHeaderDropdownOpen.value = false
@@ -128,12 +116,29 @@ const toggleTheme = () => {
   appStore.toggleTheme()
 }
 
-// Ensure theme is applied on mount
+const openSearch = () => {
+  isSearchOpen.value = true
+  nextTick(() => {
+    setTimeout(() => {
+      searchInputRef.value?.focus()
+    }, 100)
+  })
+}
+
+// --- Lifecycle & Watch ---
 onMounted(() => {
   window.addEventListener('keydown', handleKeyDown)
-  // Call once to ensure HTML gets the right class on load
   appStore.updateDocumentTheme()
   appStore.updateDocumentBrandColor()
+  fetchHotKeywords()
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeyDown)
+})
+
+watch(isHeaderDropdownOpen, (val) => {
+  if (val) fetchHotKeywords()
 })
 
 // --- Radial Dial Sidebar Helpers ---
@@ -150,18 +155,13 @@ interface RadialMenuItem {
 const radialItems = computed<RadialMenuItem[]>(() => menuItems.map(item => ({ ...item })))
 
 const getRadialPosition = (index: number, total: number) => {
-  // 更加开阔的半径
   const radius = isSidebarHovered.value ? 120 : 90
-
-  // 映射到 -85 到 85 度的圆弧，避免最边缘切断
   const startAngle = -85
   const endAngle = 85
   const angleDeg = startAngle + (index / (total - 1)) * (endAngle - startAngle)
   const angleRad = (angleDeg * Math.PI) / 180
-
   const x = Math.cos(angleRad) * radius
   const y = Math.sin(angleRad) * radius
-
   return { x, y }
 }
 </script>
@@ -342,22 +342,54 @@ const getRadialPosition = (index: number, total: number) => {
             </button>
           </div>
 
-          <!-- 搜索历史下拉框 (已根据用户反馈恢复：现在仅在输入框有内容或获得焦点时显示) -->
-          <div v-if="isHeaderDropdownOpen && (headerSearchQuery || searchHistory.length > 0)"
-            class="absolute top-[calc(100%+8px)] left-0 right-0 bg-card/98 backdrop-blur-2xl border border-foreground/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.2)] p-2 z-50 animate-[fadeInDown_0.2s_ease-out]">
-            <div class="flex flex-col gap-1">
-              <div v-if="searchHistory.length === 0" class="py-4 text-center text-foreground/30 text-[12px]">暂无搜索记录
+          <!-- 搜索历史下拉框 (双栏布局：热搜 + 历史) -->
+          <div v-if="isHeaderDropdownOpen && (hotKeywords.length > 0 || searchHistory.length > 0)"
+            class="absolute top-[calc(100%+8px)] left-2 right-2 bg-card/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-[0_25px_70px_rgba(0,0,0,0.4)] p-3 z-50 animate-[fadeInDown_0.3s_cubic-bezier(0.34,1.56,0.64,1)]">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- 左侧：热门搜索 (接入后端真实数据) -->
+              <div class="flex flex-col gap-3">
+                <div class="px-3 flex items-center justify-between mb-1">
+                  <span class="text-[11px] font-black uppercase tracking-[0.2em] text-brand/60">热门关键词</span>
+                  <div class="flex gap-1">
+                    <div class="w-1 h-1 rounded-full bg-brand"></div>
+                    <div class="w-1 h-1 rounded-full bg-brand/40"></div>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-0">
+                  <button v-for="(keyword, idx) in hotKeywords" :key="idx"
+                    @click="headerSearchQuery = keyword; isHeaderDropdownOpen = false; handleSearch(keyword)"
+                    class="flex items-center gap-3 text-left px-2 py-1 rounded-xl hover:bg-brand/5 transition-all group cursor-pointer">
+                    <div class="w-5 text-[11px] font-black italic transition-colors"
+                      :class="idx < 3 ? 'text-brand' : 'text-foreground/20 group-hover:text-foreground/40'">
+                      {{ idx + 1 }}
+                    </div>
+                    <span class="text-[13px] font-semibold text-foreground/70 group-hover:text-foreground truncate flex-1">{{ keyword }}</span>
+                    <TrendingUp v-if="idx < 3" :size="12" class="text-brand/40 group-hover:text-brand" />
+                  </button>
+                  <div v-if="hotKeywords.length === 0" class="py-4 text-center text-foreground/10 text-[11px] font-medium italic">加载热搜中...</div>
+                </div>
               </div>
-              <div v-for="(prompt, idx) in searchHistory.slice(0, 5)" :key="idx"
-                @click="headerSearchQuery = prompt; isHeaderDropdownOpen = false; handleSearch(prompt)"
-                class="flex items-center gap-3 text-left p-2.5 rounded-xl hover:bg-foreground/5 transition-all group border border-transparent hover:border-foreground/5 cursor-pointer"
-                role="button">
-                <span class="text-[12px] text-foreground/60 group-hover:text-foreground/90 truncate flex-1">{{ prompt
-                }}</span>
-                <button @click.stop="appStore.removeSearchHistory(prompt)"
-                  class="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-brand/10 hover:text-brand transition-all text-foreground/30">
-                  <Trash2 :size="12" />
-                </button>
+
+              <!-- 右侧：搜索历史 -->
+              <div class="flex flex-col gap-3 border-l border-white/5 md:pl-6">
+                <div class="px-3 flex items-center justify-between mb-1">
+                  <span class="text-[11px] font-black uppercase tracking-[0.2em] text-foreground/30">我的最近搜索</span>
+                  <button v-if="searchHistory.length > 0" @click="appStore.clearSearchHistory()" class="text-[10px] text-foreground/20 hover:text-brand transition-colors font-bold uppercase tracking-wider">清空</button>
+                </div>
+                <div class="flex flex-col gap-0">
+                  <div v-if="searchHistory.length === 0" class="py-4 text-center text-foreground/10 text-[11px] font-medium italic">空空如也</div>
+                  <div v-for="(prompt, idx) in searchHistory.slice(0, 8)" :key="idx"
+                    @click="headerSearchQuery = prompt; isHeaderDropdownOpen = false; handleSearch(prompt)"
+                    class="flex items-center gap-3 text-left px-2 py-1 rounded-xl hover:bg-foreground/5 transition-all group border border-transparent hover:border-foreground/5 cursor-pointer"
+                    role="button">
+                    <Clock class="w-3.5 h-3.5 text-foreground/20 group-hover:text-brand transition-colors" />
+                    <span class="text-[13px] font-medium text-foreground/50 group-hover:text-foreground truncate flex-1">{{ prompt }}</span>
+                    <button @click.stop="appStore.removeSearchHistory(prompt)"
+                      class="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-red-500/10 hover:text-red-500 transition-all text-foreground/20">
+                      <Trash2 :size="12" />
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -485,8 +517,7 @@ const getRadialPosition = (index: number, total: number) => {
             <div class="grid grid-cols-2 gap-3">
               <button v-for="(item, idx) in recommendedSearches" :key="idx" @click="aiPrompt = item.title"
                 class="flex items-center gap-4 p-4 rounded-xl bg-foreground/5 border border-foreground/5 hover:border-brand/40 hover:bg-brand/5 transition-all text-left group">
-                <div
-                  class="w-10 h-10 rounded-lg bg-black/50 flex items-center justify-center text-foreground/50 group-hover:text-brand transition-colors shrink-0">
+                <div class="w-10 h-10 rounded-lg bg-black/50 flex items-center justify-center text-foreground/50 group-hover:text-brand transition-colors shrink-0">
                   <component :is="item.icon" :size="20" />
                 </div>
                 <span class="text-sm font-medium text-foreground/90 group-hover:text-foreground">{{ item.title }}</span>

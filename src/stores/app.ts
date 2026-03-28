@@ -141,7 +141,17 @@ export const useAppStore = defineStore('app', () => {
     toggleTheme,
     setBrandColor,
     updateDocumentTheme,
-    updateDocumentBrandColor
+    updateDocumentBrandColor,
+    syncPreferences(prefs: { theme?: string, brandColor?: string }) {
+      if (prefs.theme) {
+        this.theme = prefs.theme as any
+        this.updateDocumentTheme()
+      }
+      if (prefs.brandColor) {
+        this.brandColor = prefs.brandColor as any
+        this.updateDocumentBrandColor()
+      }
+    }
   }
 }, {
   persist: true

@@ -54,6 +54,20 @@ export function refreshToken(): Promise<Result<LoginResponse>> {
 /**
  * 5. 更新个人资料
  */
-export function updateProfile(data: { username?: string, avatarUrl?: string }): Promise<Result<any>> {
+export function updateProfile(data: {
+  username?: string,
+  avatarUrl?: string,
+  preferences?: {
+    theme?: string,
+    brandColor?: string
+  }
+}): Promise<Result<any>> {
   return request.put('/v1/auth/profile', data)
+}
+
+/**
+ * 6. 获取个人详情
+ */
+export function getProfile(): Promise<Result<any>> {
+  return request.get('/v1/auth/profile')
 }

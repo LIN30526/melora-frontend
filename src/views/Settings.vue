@@ -46,13 +46,8 @@ watch(() => userStore.userInfo, (newInfo) => {
 
 onMounted(async () => {
   try {
-    // 刷新一次以获取最新进度
-    const res = await refreshToken()
-    if (res && res.data) {
-      userStore.userInfo = res.data.user
-      userStore.accessToken = res.data.accessToken
-      userStore.tokenExpiresAt = res.data.expiresAt
-    }
+    // 刷新用户信息以获取最新进度和资料
+    await userStore.fetchUserInfo()
   } catch (err) {
     console.error('Failed to sync user info:', err)
   }
@@ -76,9 +71,9 @@ const handleAvatarChange = async (event: Event) => {
         if (newUrl) {
           avatarUrl.value = newUrl
           if (userStore.userInfo) {
-            userStore.userInfo.avatarUrl = newUrl
             // 实时保存到后端
             await updateProfile({ avatarUrl: newUrl })
+            await userStore.fetchUserInfo()
           }
           toast.success('头像上传成功')
         } else {
@@ -96,13 +91,14 @@ const toggleEdit = async () => {
     try {
       const res = await updateProfile({
         username: username.value,
-        avatarUrl: avatarUrl.value
+        avatarUrl: avatarUrl.value,
+        preferences: {
+          theme: appStore.theme,
+          brandColor: appStore.brandColor
+        }
       })
       if (res.code === 200) {
-        if (userStore.userInfo) {
-          userStore.userInfo.username = username.value
-          userStore.userInfo.email = email.value
-        }
+        await userStore.fetchUserInfo()
         toast.success('个人资料已保存')
       }
     } catch (err) {
@@ -142,22 +138,22 @@ const sections: any[] = [
     items: [
       { 
         id: 'theme',
-        label: '显示模式 (Theme)', 
+        label: '显示模式', 
         type: 'select',
         options: [
-          { label: '夜间模式 (Dark)', value: 'dark' },
-          { label: '白天模式 (Light)', value: 'light' }
+          { label: '夜间模式', value: 'dark' },
+          { label: '白天模式', value: 'light' }
         ]
       },
       { 
         id: 'brandColor',
-        label: '主题色调 (Brand Color)', 
+        label: '主题色调', 
         type: 'select',
         options: [
-          { label: 'Melora Pink (默认粉)', value: 'pink' },
-          { label: 'Ocean Blue (海洋蓝)', value: 'blue' },
-          { label: 'Forest Green (森林绿)', value: 'green' },
-          { label: 'Sunset Orange (日落橘)', value: 'orange' }
+          { label: '默认粉', value: 'pink' },
+          { label: '海洋蓝', value: 'blue' },
+          { label: '森林绿', value: 'green' },
+          { label: '日落橘', value: 'orange' }
         ]
       },
     ]
@@ -223,8 +219,8 @@ const sections: any[] = [
             >
               <span class="text-sm font-medium text-foreground/40 group-hover:text-foreground transition-colors">{{ item.label }}</span>
               
-              <div v-if="item.type === 'select' && item.id === 'theme'" class="flex items-center gap-3 relative z-10 w-48 font-sans" @click.stop>
-                <Select :modelValue="appStore.theme" @update:modelValue="(v) => { if(v) appStore.theme = v as any; appStore.updateDocumentTheme(); }">
+              <div v-if="item.type === 'select' && item.id === 'theme'" class="flex items-center gap-3 relative z-10 w-48 font-sans justify-end" @click.stop>
+                <Select v-if="isEditing" :modelValue="appStore.theme" @update:modelValue="(v) => { if(v) appStore.theme = v as any; appStore.updateDocumentTheme(); }">
                   <SelectTrigger class="w-full bg-transparent border-none hover:bg-foreground/5 focus:ring-0 focus:ring-offset-0 gap-2 font-bold justify-end h-8 text-foreground/60 hover:text-brand transition-colors text-right shadow-none px-2 rounded-xl">
                     <SelectValue />
                   </SelectTrigger>
@@ -234,10 +230,13 @@ const sections: any[] = [
                     </SelectItem>
                   </SelectContent>
                 </Select>
+                <span v-else class="text-foreground/60 font-bold text-sm pr-2 text-right w-full">
+                  {{ (item.options as any[]).find((opt: any) => opt.value === appStore.theme)?.label }}
+                </span>
               </div>
 
-              <div v-else-if="item.type === 'select' && item.id === 'brandColor'" class="flex items-center gap-3 relative z-10 w-[220px] font-sans" @click.stop>
-                <Select :modelValue="appStore.brandColor" @update:modelValue="(v) => { if(v) appStore.brandColor = v as any; appStore.updateDocumentBrandColor(); }">
+              <div v-else-if="item.type === 'select' && item.id === 'brandColor'" class="flex items-center gap-3 relative z-10 w-[220px] font-sans justify-end" @click.stop>
+                <Select v-if="isEditing" :modelValue="appStore.brandColor" @update:modelValue="(v) => { if(v) appStore.brandColor = v as any; appStore.updateDocumentBrandColor(); }">
                   <SelectTrigger class="w-full bg-transparent border-none hover:bg-foreground/5 focus:ring-0 focus:ring-offset-0 gap-2 font-bold justify-end h-8 text-foreground/60 hover:text-brand transition-colors text-right shadow-none px-2 rounded-xl">
                     <SelectValue />
                   </SelectTrigger>
@@ -247,19 +246,22 @@ const sections: any[] = [
                     </SelectItem>
                   </SelectContent>
                 </Select>
+                <span v-else class="text-foreground/60 font-bold text-sm pr-2 text-right w-full">
+                  {{ (item.options as any[]).find((opt: any) => opt.value === appStore.brandColor)?.label }}
+                </span>
               </div>
 
-              <div v-else class="flex items-center gap-3 text-sm font-bold">
-                <template v-if="isEditing && (item.id === 'username' || item.id === 'email')">
+              <div v-else class="flex items-center gap-3 text-sm font-bold justify-end w-48">
+                <template v-if="isEditing && item.id === 'username'">
                   <input 
                     v-model="item.value.value" 
                     type="text" 
-                    class="bg-foreground/5 border-none rounded-lg px-3 py-1 text-right text-brand focus:ring-1 focus:ring-brand outline-none w-48"
+                    class="bg-foreground/5 border-none rounded-lg px-3 py-1 text-right text-brand focus:ring-1 focus:ring-brand outline-none w-full"
                   />
                 </template>
                 <template v-else>
-                  <span class="text-foreground/60 group-hover:text-brand transition-colors font-mono tracking-tight">{{ item.value }}</span>
-                  <ChevronRight :size="14" class="text-foreground/5 group-hover:text-foreground transition-all transform group-hover:translate-x-1" />
+                  <span class="text-foreground/60 group-hover:text-brand transition-colors font-mono tracking-tight text-right w-full">{{ item.value }}</span>
+                  <ChevronRight v-if="item.id !== 'email' && item.id !== 'username'" :size="14" class="text-foreground/5 group-hover:text-foreground transition-all transform group-hover:translate-x-1" />
                 </template>
               </div>
             </div>

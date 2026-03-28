@@ -99,7 +99,9 @@ const onSubmit = handleSubmit(async (values) => {
     if (loginRes && loginRes.data) {
       userStore.accessToken = loginRes.data.accessToken
       userStore.tokenExpiresAt = loginRes.data.expiresAt
-      userStore.userInfo = loginRes.data.user
+      
+      // 登录成功后立即拉取全量属性（包含 preferences）以便即时触发主题同步
+      await userStore.fetchUserInfo()
 
       isOpen.value = false
       globalError.value = ''
@@ -135,9 +137,10 @@ const messageListener = (event: MessageEvent) => {
       // 登录成功后，立即调用 refresh 接口获取用户信息 (UserInfo)
       refreshToken().then(res => {
         if (res && res.data) {
-          userStore.userInfo = res.data.user
           userStore.accessToken = res.data.accessToken
           userStore.tokenExpiresAt = res.data.expiresAt
+          // 立即拉取全量属性以便即时触发主题同步
+          userStore.fetchUserInfo()
         }
       }).catch(err => {
         console.error('Fetch user info after OAuth failed:', err)

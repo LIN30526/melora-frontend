@@ -41,3 +41,10 @@ export function search(params: SearchParams): Promise<Result<SearchResult>> {
 export function advancedSearch(params: AdvancedSearchParams): Promise<Result<SearchResult>> {
   return request.get('/v1/search/advanced', { params })
 }
+/**
+ * 3. 获取搜索热词
+ * 返回搜索热度 Top10
+ */
+export function getHotKeywords(limit: number = 10): Promise<Result<string[]>> {
+  return request.get('/v1/search/hot', { params: { limit } })
+}
