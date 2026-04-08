@@ -3,6 +3,7 @@ import { onMounted, ref, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import LoginModal from '@/components/LoginModal.vue'
 import AppLayout from '@/components/AppLayout.vue'
+import SeckillOverlay from '@/components/SeckillOverlay.vue'
 import { useAppStore } from '@/stores/app'
 
 const appStore = useAppStore()
@@ -33,6 +34,9 @@ onMounted(() => {
     <AppLayout v-if="isAppReady">
       <router-view :key="$route.fullPath" />
     </AppLayout>
+
+    <!-- 全局秒杀 VIP 玻璃浮层 -->
+    <SeckillOverlay v-if="appStore.showSeckillOverlay" />
 
     <!-- 全局登录注册弹窗 -->
     <LoginModal v-if="appStore.showLoginModal" />

@@ -52,3 +52,40 @@ export interface PageVO<T> {
   list: T[]
   total: number
 }
+
+// 7. 秒杀与 VIP 活动相关数据结构
+export interface SeckillActivity {
+  id: string
+  title: string
+  description?: string
+  coverUrl?: string
+  type: string         // e.g. 'VIP', 'ALBUM'
+  originalPrice?: number
+  seckillPrice?: number
+  totalStock: number
+  startTime: string
+  endTime: string
+  status: number       // 0: 未开始, 1: 进行中, 2: 已结束
+}
+
+export interface SeckillStatusVO {
+  activityId: string
+  status: string       // "NOT_STARTED", "IN_PROGRESS", "SOLD_OUT", "ENDED"
+  remainingStock: number
+  startTime: string
+  endTime: string
+}
+
+export interface SeckillResultVO {
+  success: boolean
+  message: string
+  orderId?: string
+}
+
+export interface SeckillRecord {
+  id: string
+  userId: string
+  activityId: string
+  createdAt: string
+  updatedAt?: string
+}

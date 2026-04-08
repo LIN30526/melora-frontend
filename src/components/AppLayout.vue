@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
   Home, Compass, Sparkles, Clock, Heart, Disc, Search, X, Bell, Activity, Zap, Coffee, CloudRain,
-  ArrowRight, Moon, Sun, Settings, LogOut, Trash2, Menu, Monitor, TrendingUp
+  ArrowRight, Moon, Sun, Settings, LogOut, Trash2, Menu, Monitor, TrendingUp, Crown
 } from 'lucide-vue-next'
 
 import PlayerIsland from './PlayerIsland.vue'
@@ -398,6 +398,21 @@ const getRadialPosition = (index: number, total: number) => {
         <div class="flex-1 flex justify-end items-center gap-4 sm:gap-6 pointer-events-auto min-w-0">
           <!-- User Actions -->
           <div class="flex items-center gap-4 relative">
+            <!-- VIP / Seckill Trigger Button -->
+            <button 
+              @click="appStore.showSeckillOverlay = true"
+              class="relative bg-brand/10 hover:bg-brand text-brand hover:text-white border border-brand/30 hover:border-brand px-3 py-1.5 rounded-full flex items-center gap-1.5 transition-all shadow-brand group"
+              title="会员中心与抢购"
+            >
+              <Crown class="w-4 h-4 group-hover:scale-110 transition-transform" />
+              <span class="text-[11px] font-bold tracking-widest hidden sm:inline-block">VIP</span>
+              <!-- Glowing Dot -->
+              <span class="absolute -top-1 -right-1 flex h-2.5 w-2.5">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-brand"></span>
+              </span>
+            </button>
+
             <button class="p-2 text-foreground/40 hover:text-foreground transition-colors relative">
               <Bell class="w-5 h-5" />
               <span class="absolute top-2 right-2 w-2 h-2 bg-brand rounded-full border-2 border-background"></span>

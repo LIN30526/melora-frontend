@@ -14,6 +14,9 @@ export const useAppStore = defineStore('app', () => {
   // 是否显示全局登录弹窗
   const showLoginModal = ref(false)
 
+  // 是否显示全局秒杀 VIP 浮层
+  const showSeckillOverlay = ref(false)
+
   // 搜索历史
   const searchHistory = ref<string[]>([])
 
@@ -134,6 +137,7 @@ export const useAppStore = defineStore('app', () => {
     brandColor,
     currentThemeColor,
     showLoginModal,
+    showSeckillOverlay,
     searchHistory,
     addSearchHistory,
     removeSearchHistory,
