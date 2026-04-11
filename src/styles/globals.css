@@ -7,6 +7,39 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* --- Standard Keyframes (Day 5: Vite 8/Tailwind 4 Ready) --- */
+@keyframes blob {
+  0% { transform: translate(0px, 0px) scale(1) rotate(0deg); }
+  33% { transform: translate(100px, -80px) scale(1.2) rotate(120deg); }
+  66% { transform: translate(-50px, 100px) scale(0.9) rotate(240deg); }
+  100% { transform: translate(0px, 0px) scale(1) rotate(360deg); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes zoom-in-95 {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes slide-in-from-top-4 {
+  from { transform: translateY(-1rem); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes slide-in-from-bottom-6 {
+  from { transform: translateY(1.5rem); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes slide-in-from-bottom-8 {
+  from { transform: translateY(2rem); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -47,12 +80,6 @@
 
   /* Animations for fluid mesh gradient */
   --animation-blob: blob 20s infinite alternate ease-in-out;
-  @keyframes blob {
-    0% { transform: translate(0px, 0px) scale(1) rotate(0deg); }
-    33% { transform: translate(100px, -80px) scale(1.2) rotate(120deg); }
-    66% { transform: translate(-50px, 100px) scale(0.9) rotate(240deg); }
-    100% { transform: translate(0px, 0px) scale(1) rotate(360deg); }
-  }
 
   /* --- Native-Style Easing (Day 4: Creamy Motion) --- */
   --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
@@ -218,39 +245,19 @@
     animation-fill-mode: both;
   }
   .fade-in {
-    @keyframes fade-in {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
     animation-name: fade-in;
   }
 
   .zoom-in-95 {
-    @keyframes zoom-in-95 {
-      from { transform: scale(0.95); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
     animation-name: zoom-in-95;
   }
   .slide-in-from-top-4 {
-    @keyframes slide-in-from-top-4 {
-      from { transform: translateY(-1rem); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
     animation-name: slide-in-from-top-4;
   }
   .slide-in-from-bottom-6 {
-    @keyframes slide-in-from-bottom-6 {
-      from { transform: translateY(1.5rem); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
     animation-name: slide-in-from-bottom-6;
   }
   .slide-in-from-bottom-8 {
-    @keyframes slide-in-from-bottom-8 {
-      from { transform: translateY(2rem); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
     animation-name: slide-in-from-bottom-8;
   }
 

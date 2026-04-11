@@ -44,10 +44,18 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-vue': ['vue', 'vue-router', 'pinia'],
-          'vendor-ui': ['lucide-vue-next', 'reka-ui', 'vee-validate', 'zod'],
-          'vendor-audio': ['wavesurfer.js']
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('vue') || id.includes('pinia')) {
+              return 'vendor-vue'
+            }
+            if (id.includes('lucide-vue-next') || id.includes('reka-ui') || id.includes('vee-validate') || id.includes('zod')) {
+              return 'vendor-ui'
+            }
+            if (id.includes('wavesurfer.js')) {
+              return 'vendor-audio'
+            }
+          }
         }
       }
     }
