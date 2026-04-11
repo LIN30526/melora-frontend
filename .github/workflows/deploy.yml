@@ -2,7 +2,7 @@ name: Deploy to Server
 
 on:
   push:
-    branches: [main, dev, day2-login]
+    branches: [main, dev, day2-login, day5-dna]
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
