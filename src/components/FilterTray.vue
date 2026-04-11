@@ -27,17 +27,18 @@ const toggleGenre = (genre: string) => {
   }
   emit('change', {
     genre: selectedGenres.value[0],
-    bpmMin: bpmRange.value[0],
-    bpmMax: bpmRange.value[1]
+    bpmMin: bpmRange.value[0] ?? 40,
+    bpmMax: bpmRange.value[1] ?? 220
   })
 }
 
-const handleBpmChange = (val: number[]) => {
+const handleBpmChange = (val: number[] | undefined) => {
+  if (!val) return
   bpmRange.value = val
   emit('change', {
     genre: selectedGenres.value[0],
-    bpmMin: val[0],
-    bpmMax: val[1]
+    bpmMin: val[0] ?? 40,
+    bpmMax: val[1] ?? 220
   })
 }
 </script>

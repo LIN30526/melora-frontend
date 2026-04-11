@@ -55,9 +55,10 @@ const fetchDiscoveryData = async (moodValue: string = 'all') => {
       }))
     }
     
-    if (songRes.code === 200) {
+    if (songRes.code === 200 && songRes.data) {
       // getSongs 返回的是 { records, total }，getRecommendedSongs 直接返回 List
-      recommendedSongs.value = (songRes.data.records || songRes.data) as Song[]
+      const rawData = songRes.data as any
+      recommendedSongs.value = (Array.isArray(rawData) ? rawData : (rawData.records || [])) as Song[]
     }
   } catch (err) {
     console.error('Failed to fetch discovery data:', err)
@@ -133,8 +134,9 @@ const handleAISearch = async () => {
         
         // 联动搜索歌曲
         const songRes = await getSongs({ genre: data.mood, limit: 8 })
-        if (songRes.code === 200) {
-          aiSongs.value = songRes.data.records
+        if (songRes.code === 200 && songRes.data) {
+          const rawData = songRes.data as any
+          aiSongs.value = (Array.isArray(rawData) ? rawData : (rawData.records || [])) as Song[]
         }
       } catch (e) {
         console.error('Final JSON parse failed', e)
@@ -304,7 +306,7 @@ const handlePlayAll = () => {
           title="没有找到歌单" 
           description="当前氛围下暂无推荐歌单，换个心情试试吧？" 
           action-text="返回全部"
-          @action="() => { activeMood = '全部'; fetchDiscoveryData('全部'); }"
+          @action="() => { activeMood = { label: '全部', value: 'all' }; fetchDiscoveryData('all'); }"
         />
       </div>
 

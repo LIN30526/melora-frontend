@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, nextTick, defineProps, defineEmits } from 'vue'
+import { ref, nextTick } from 'vue'
 import { MessageSquare, X, Send, Sparkles, Loader2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 

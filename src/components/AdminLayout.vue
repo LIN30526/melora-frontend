@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { Disc, ArrowLeft } from 'lucide-vue-next'
 
 const router = useRouter()
+const route = useRoute()
 
 
 const menuItems = [

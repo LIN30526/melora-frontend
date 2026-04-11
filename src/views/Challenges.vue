@@ -25,14 +25,14 @@ const fetchChallenges = async () => {
             if (detailRes.code === 200 && detailRes.data) {
               details.value[c.id] = detailRes.data
             }
-          } catch {
+          } catch (err) {
             console.error('Failed to fetch detail for challenge', c.id, err)
             toast.error(`获取挑战 "${c.title}" 进度失败，请检查网络`)
           }
         })
       )
     }
-  } catch {
+  } catch (err) {
     console.error('Failed to fetch challenges:', err)
   } finally {
     isLoading.value = false

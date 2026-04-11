@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { User } from 'lucide-vue-next'
 
-defineProps<{
+const props = defineProps<{
   name?: string
   size?: 'sm' | 'md' | 'lg' | 'xl' | 'full'
   className?: string
@@ -12,7 +12,7 @@ const initials = computed(() => {
   if (!props.name) return ''
   return props.name
     .split(' ')
-    .map(word => word[0])
+    .map((word: string) => word[0])
     .slice(0, 2)
     .join('')
     .toUpperCase()

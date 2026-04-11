@@ -52,12 +52,14 @@ const fetchHomeData = async () => {
       getLeaderboard(20)
     ])
 
-    if (songsRes.code === 200) {
-      recommendedSongs.value = (songsRes.data.records || songsRes.data || []).slice(0, 10)
+    if (songsRes.code === 200 && songsRes.data) {
+      const rawData = songsRes.data as any
+      const songList = (Array.isArray(rawData) ? rawData : (rawData.records || [])) as Song[]
+      recommendedSongs.value = songList.slice(0, 10)
+      
       // Use some recommended songs for the carousel background if available
-      const slides = songsRes.data.records || songsRes.data || []
-      if (slides.length > 0) {
-        carouselSongs.value = slides.slice(0, 3)
+      if (songList.length > 0) {
+        carouselSongs.value = songList.slice(0, 3)
       }
     }
     if (playlistsRes.code === 200) {
