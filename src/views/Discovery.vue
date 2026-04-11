@@ -1,40 +1,47 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { 
-  Play, MoreHorizontal, ChevronRight, ListMusic, Plus, Music, Shuffle
+  Play, MoreHorizontal, ChevronRight, ListMusic, Plus, Music, Shuffle, Sparkles, Wand2, Loader2
 } from 'lucide-vue-next'
 import { usePlayerStore } from '@/stores/player'
 import { useDynamicTheme } from '@/composables/useDynamicTheme'
 import SongCardSkeleton from '@/components/SongCardSkeleton.vue'
 import { getRecommendedPlaylists, getMyPlaylists, getPlaylistDetail } from '@/api/playlist'
 import { getRecommendedSongs, getSongs } from '@/api/song'
+import { getMoodTypes, getSongsByMood } from '@/api/mood'
 import type { Playlist, Song } from '@/api/types'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import SongContextMenu from '@/components/SongContextMenu.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import { useAppStore } from '@/stores/app'
 
 const playerStore = usePlayerStore()
+const appStore = useAppStore()
 const { currentThemeColor } = useDynamicTheme()
 
 const isLoading = ref(true)
-const activeMood = ref('全部')
+const activeMood = ref<{ label: string, value: string }>({ label: '全部', value: 'all' })
+const moods = ref<Array<{ label: string, value: string }>>([])
 const hoverColor = ref('')
 
-const moods = ['全部', '放松', '专注', '运动', '派对', '伤感', '甜蜜']
+// --- AI 智能发现逻辑 ---
+const aiSearchQuery = ref('')
+const aiDetectedMood = ref<{ mood: string, color: string, reason: string } | null>(null)
+const aiSearching = ref(false)
+const aiSongs = ref<Song[]>([])
 
 const discoveryPlaylists = ref<any[]>([])
 const recommendedSongs = ref<Song[]>([])
 
-const fetchDiscoveryData = async (mood: string = '全部') => {
+const fetchDiscoveryData = async (moodValue: string = 'all') => {
   try {
     isLoading.value = true
-    const genre = mood === '全部' ? undefined : mood
     
     // 如果是“全部”，拉取推荐；如果是特定流派，拉取特定流派歌曲
     const [playlistRes, songRes] = await Promise.all([
       getRecommendedPlaylists(10),
-      genre ? getSongs({ genre, page: 1, limit: 12 }) : getRecommendedSongs(6)
+      moodValue === 'all' ? getRecommendedSongs(6) : getSongsByMood(moodValue, 1, 12)
     ])
     
     if (playlistRes.code === 200) {
@@ -44,7 +51,7 @@ const fetchDiscoveryData = async (mood: string = '全部') => {
         desc: p.description,
         img: p.coverUrl,
         color: 'var(--brand-pink)',
-        tags: p.tags || []
+        tags: (p.tags || []).filter((tag: string) => !tag.toUpperCase().includes('TRACKS'))
       }))
     }
     
@@ -60,14 +67,111 @@ const fetchDiscoveryData = async (mood: string = '全部') => {
   }
 }
 
+/**
+ * 核心：AI 情绪感知 + 智能推荐 (SSE 流式)
+ */
+const handleAISearch = async () => {
+  if (!aiSearchQuery.value.trim() || aiSearching.value) return
+  
+  const prompt = aiSearchQuery.value.trim()
+  aiSearching.value = true
+  aiDetectedMood.value = null
+  aiSongs.value = []
+  
+  try {
+    const url = `/api/v1/ai/chat/stream?prompt=${encodeURIComponent(`分析这段话的情绪，并以JSON回复: {"mood": "...", "reason": "...", "color": "..."}。内容是: ${prompt}`)}&chatId=discovery_mood`
+    const response = await fetch(url)
+    if (!response.body) throw new Error('No stream')
+    
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      
+      const chunk = decoder.decode(value, { stream: true })
+      buffer += chunk
+      
+      // 尝试增量解析 reason 字段用于实时展示
+      try {
+        // 简单的正则表达式提取当前 buffer 中的 reason 内容
+        const reasonMatch = buffer.match(/"reason"\s*:\s*"([^"]*)/)
+        if (reasonMatch && reasonMatch[1]) {
+          // 初始化一个临时对象用于展示
+          if (!aiDetectedMood.value) {
+            aiDetectedMood.value = { mood: '分析中...', color: '#888888', reason: '' }
+          }
+          aiDetectedMood.value.reason = reasonMatch[1]
+        }
+
+        // 尝试解析完整的 mood
+        const moodMatch = buffer.match(/"mood"\s*:\s*"([^"]*)/)
+        if (moodMatch && moodMatch[1]) {
+           aiDetectedMood.value = aiDetectedMood.value || { mood: '', color: '', reason: '' }
+           aiDetectedMood.value.mood = moodMatch[1]
+        }
+        
+        // 尝试解析完整的 color
+        const colorMatch = buffer.match(/"color"\s*:\s*"([^"]*)/)
+        if (colorMatch && colorMatch[1]) {
+           aiDetectedMood.value = aiDetectedMood.value || { mood: '', color: '', reason: '' }
+           aiDetectedMood.value.color = colorMatch[1]
+        }
+      } catch (e) {
+        // 忽略解析错误
+      }
+    }
+    
+    // 流结束后进行最终解析以确保准确性
+    const finalJsonMatch = buffer.match(/\{.*\}/s)
+    if (finalJsonMatch) {
+      try {
+        const data = JSON.parse(finalJsonMatch[0])
+        aiDetectedMood.value = data
+        
+        // 联动搜索歌曲
+        const songRes = await getSongs({ genre: data.mood, limit: 8 })
+        if (songRes.code === 200) {
+          aiSongs.value = songRes.data.records
+        }
+      } catch (e) {
+        console.error('Final JSON parse failed', e)
+      }
+    }
+  } catch (err) {
+    console.error('AI Recognition failed:', err)
+  } finally {
+    aiSearching.value = false
+  }
+}
+
 const defaultCover = 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=1000&auto=format&fit=crop'
 const onImageError = (e: Event) => {
   const target = e.target as HTMLImageElement
   target.src = defaultCover
 }
 
-onMounted(() => {
-  fetchDiscoveryData()
+const fetchMoodTypes = async () => {
+  try {
+    const res = await getMoodTypes()
+    if (res.code === 200) {
+      moods.value = res.data
+      // 默认选中第一个或匹配当前 activeMood 的项
+      if (moods.value.length > 0) {
+        const found = moods.value.find(m => m.label === activeMood.value.label)
+        if (found) activeMood.value = found
+      }
+    }
+  } catch (err) {
+    console.error('Failed to fetch mood types:', err)
+  }
+}
+
+onMounted(async () => {
+  await fetchMoodTypes()
+  fetchDiscoveryData(activeMood.value.value)
 })
 
 const handlePlay = async (playlist: any) => {
@@ -101,7 +205,7 @@ const handleShufflePlay = () => {
     const shuffled = [...recommendedSongs.value].sort(() => Math.random() - 0.5)
     playerStore.setPlaylist(shuffled)
     playerStore.play(shuffled[0])
-    toast.success(`正在随机播放：${activeMood.value}风格精选`)
+    toast.success(`正在随机播放：${activeMood.value.label}风格精选`)
   }
 }
 
@@ -109,7 +213,7 @@ const handlePlayAll = () => {
   if (recommendedSongs.value.length > 0) {
     playerStore.setPlaylist(recommendedSongs.value)
     playerStore.play(recommendedSongs.value[0])
-    toast.success(`正在播放：${activeMood.value}风格精选`)
+    toast.success(`正在播放：${activeMood.value.label}风格精选`)
   }
 }
 </script>
@@ -125,28 +229,66 @@ const handlePlayAll = () => {
     <div class="relative z-10 px-6 py-6 md:px-10 md:py-10 space-y-8">
 
       <!-- Welcome Header -->
-      <div class="space-y-2 animate-in fade-in slide-in-from-top-4 duration-1000">
+      <div class="space-y-4 animate-in fade-in slide-in-from-top-4 duration-1000">
         <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-foreground flex items-center gap-3 font-sans">
           发现
         </h1>
-        <p class="text-foreground/50 font-serif italic text-sm max-w-md">探索未知频率，遇见下一次心动。</p>
+        <p class="text-foreground/50 font-serif italic text-sm max-w-lg">探索未知频率，遇见下一次心动。Melora AI 已准备好捕捉你的每一个情绪波动。</p>
+        
+
       </div>
 
+      <!-- AI Detected Mood Result -->
+      <transition enter-active-class="transition-all duration-500" enter-from-class="opacity-0 -translate-y-4" enter-to-class="opacity-100 translate-y-0">
+        <div v-if="aiDetectedMood" class="bg-card/30 backdrop-blur-3xl border border-white/5 rounded-[2rem] p-8 relative overflow-hidden group">
+           <div class="absolute -right-20 -top-20 w-64 h-64 rounded-full blur-[100px] opacity-20 transition-all duration-1000 group-hover:scale-110" :style="{ backgroundColor: aiDetectedMood.color }"></div>
+           <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center gap-8">
+              <div class="w-20 h-20 rounded-3xl flex items-center justify-center shadow-2xl border border-white/10 group-hover:rotate-12 transition-transform duration-500" :style="{ backgroundColor: aiDetectedMood.color + '20' }">
+                <Sparkles class="w-10 h-10" :style="{ color: aiDetectedMood.color }" />
+              </div>
+              <div class="flex-1">
+                <div class="flex items-center gap-3 mb-2">
+                  <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.2em] text-white border border-white/20" :style="{ backgroundColor: aiDetectedMood.color }">
+                    {{ aiDetectedMood.mood }}
+                  </span>
+                  <span class="text-xs text-foreground/40 font-bold uppercase tracking-widest">AI 感知情绪</span>
+                </div>
+                <p class="text-lg font-bold text-foreground/90 leading-snug">{{ aiDetectedMood.reason }}</p>
+              </div>
+           </div>
+           
+           <!-- Smart Picked Songs -->
+           <div v-if="aiSongs.length > 0" class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300">
+              <div v-for="song in aiSongs" :key="song.id" class="flex items-center gap-3 p-3 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 hover:border-white/10 transition-all group/aisong">
+                <div @click="handlePlaySong(song)" class="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 cursor-pointer">
+                  <img :src="song.coverUrl || defaultCover" class="w-full h-full object-cover" />
+                  <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover/aisong:opacity-100 bg-black/20 transition-opacity">
+                    <Play :size="12" fill="white" />
+                  </div>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-bold truncate group-hover/aisong:text-brand transition-colors">{{ song.title }}</p>
+                  <p class="text-[10px] text-foreground/40 truncate font-serif italic">{{ song.artist }}</p>
+                </div>
+              </div>
+           </div>
+        </div>
+      </transition>
 
       <!-- Mood Selector (奶油感滑动) -->
       <div class="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar animate-in fade-in slide-in-from-top-4 duration-1000 delay-100">
         <button 
           v-for="mood in moods" 
-          :key="mood"
-          @click="() => { activeMood = mood; fetchDiscoveryData(mood); }"
+          :key="mood.value"
+          @click="() => { activeMood = mood; fetchDiscoveryData(mood.value); }"
           :class="[
             'px-4 py-1.5 rounded-full text-xs font-medium transition-all duration-500 whitespace-nowrap',
-            activeMood === mood 
+            activeMood.value === mood.value 
               ? 'bg-brand text-white shadow-md scale-105' 
               : 'bg-foreground/5 text-foreground/40 hover:bg-foreground/10 hover:text-foreground'
           ]"
         >
-          {{ mood }}
+          {{ mood.label }}
         </button>
       </div>
 
@@ -232,7 +374,7 @@ const handlePlayAll = () => {
       <div class="space-y-8 pt-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-500">
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-bold flex items-center gap-2 font-sans">
-            {{ activeMood === '全部' ? '新曲直击' : `${activeMood}风格精选` }}
+            {{ activeMood.value === 'all' ? '新曲直击' : `${activeMood.label}风格精选` }}
           </h2>
           <div class="flex items-center gap-3">
             <Button 
@@ -268,10 +410,9 @@ const handlePlayAll = () => {
           <div 
             v-for="song in recommendedSongs" 
             :key="song.id"
-            @click="handlePlaySong(song)"
-            class="flex items-center gap-4 p-3 rounded-xl hover:bg-foreground/5 transition-all duration-300 group cursor-pointer border border-transparent hover:border-foreground/5"
+            class="flex items-center gap-4 p-3 rounded-xl hover:bg-foreground/5 transition-all duration-300 group border border-transparent hover:border-foreground/5"
           >
-            <div class="w-16 h-16 rounded-lg overflow-hidden bg-foreground/5 relative flex-shrink-0">
+            <div @click="handlePlaySong(song)" class="w-16 h-16 rounded-lg overflow-hidden bg-foreground/5 relative flex-shrink-0 cursor-pointer">
               <img :src="song.coverUrl || defaultCover" @error="onImageError" loading="lazy" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all" />
               <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 bg-black/20 transition-opacity">
                 <Play :size="16" fill="white" />

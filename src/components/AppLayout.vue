@@ -3,16 +3,22 @@ import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
   Home, Compass, Sparkles, Clock, Heart, Disc, Search, X, Bell, Activity, Zap, Coffee, CloudRain,
-  ArrowRight, Moon, Sun, Settings, LogOut, Trash2, Menu, Monitor, TrendingUp, Crown
+  ArrowRight, Moon, Sun, Settings, LogOut, Trash2, Menu, Monitor, TrendingUp, Crown,
+  Dna, Milestone, LayoutDashboard
 } from 'lucide-vue-next'
 
 import PlayerIsland from './PlayerIsland.vue'
+import AIChatOverlay from './AIChatOverlay.vue'
+import SimilarSongsDialog from './SimilarSongsDialog.vue'
 
 import { useDynamicTheme } from '@/composables/useDynamicTheme'
 import { useAppStore } from '@/stores/app'
 import { useUserStore } from '@/stores/user'
 import { logoutApi } from '@/api/auth'
 import { getHotKeywords } from '@/api/search'
+import { usePlayerStore } from '@/stores/player'
+import { usePlayer } from '@/composables/usePlayer'
+import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'vue-sonner'
 import {
   Dialog as UIDialog,
@@ -23,6 +29,8 @@ const router = useRouter()
 const route = useRoute()
 const appStore = useAppStore()
 const userStore = useUserStore()
+const playerStore = usePlayerStore()
+usePlayer() // Initialize persistent global audio engine
 const { currentThemeColor, currentAccentColor } = useDynamicTheme()
 
 // --- State ---
@@ -39,14 +47,24 @@ const headerSearchInputRef = ref<HTMLInputElement | null>(null)
 const hotKeywords = ref<string[]>([])
 
 // --- Data ---
-const menuItems = [
+const baseMenuItems = [
   { name: 'Home', path: '/', label: '首页', icon: Home },
   { name: 'Discovery', path: '/discovery', label: '发现', icon: Compass },
   { name: 'Immersive', path: '/immersive', label: '沉浸', icon: Sparkles },
   { name: 'Recent', path: '/recent', label: '历史', icon: Clock },
   { name: 'Favorites', path: '/favorites', label: '收藏', icon: Heart },
   { name: 'MyPlaylists', path: '/my/playlists', label: '歌单', icon: Disc },
+  { name: 'MusicDNA', path: '/dna', label: 'DNA', icon: Dna },
+  { name: 'Journey', path: '/journey', label: '旅程', icon: Milestone },
 ]
+
+const menuItems = computed(() => {
+  const items = [...baseMenuItems]
+  if (userStore.role === 'admin') {
+    items.push({ name: 'AdminSongs', path: '/admin/songs', label: '管理', icon: LayoutDashboard })
+  }
+  return items
+})
 
 const recommendedSearches = [
   { title: "华语流行风暴", icon: Zap },
@@ -94,7 +112,12 @@ const handleHeaderBlur = () => {
 const handleSearch = (query: string) => {
   if (!query.trim()) return
   appStore.addSearchHistory(query)
-  router.push({ path: '/search', query: { q: query.trim() } })
+  // 如果当前是搜素遮罩开启状态，标记为语义搜索
+  const mode = isSearchOpen.value ? 'semantic' : 'standard'
+  router.push({ 
+    path: '/search', 
+    query: { q: query.trim(), mode: mode } 
+  })
   isSearchOpen.value = false
   isHeaderDropdownOpen.value = false
 }
@@ -102,11 +125,14 @@ const handleSearch = (query: string) => {
 const handleLogout = async () => {
   showLogoutConfirm.value = false
   try {
+    // 登出时彻底停止并清空播放状态，确保安全性
+    playerStore.clearPlaylist()
     await logoutApi()
   } catch (err) {
     console.error('Logout API failed:', err)
   } finally {
     userStore.logout()
+    appStore.clearSearchHistory()
     appStore.showLoginModal = true
     toast.success('已安全退出账号')
   }
@@ -152,7 +178,7 @@ interface RadialMenuItem {
   action?: () => void
 }
 
-const radialItems = computed<RadialMenuItem[]>(() => menuItems.map(item => ({ ...item })))
+const radialItems = computed<RadialMenuItem[]>(() => menuItems.value.map(item => ({ ...item })))
 
 const getRadialPosition = (index: number, total: number) => {
   const radius = isSidebarHovered.value ? 120 : 90
@@ -601,6 +627,16 @@ const getRadialPosition = (index: number, total: number) => {
         </div>
       </UIDialogContent>
     </UIDialog>
+
+    <!-- Global AI Components -->
+    <AIChatOverlay />
+    <SimilarSongsDialog 
+      v-model:open="appStore.showSimilarSongsDialog" 
+      :song="appStore.currentSimilarSong" 
+    />
+    
+    <!-- Premium Toast Notifications -->
+    <Toaster position="top-center" :expand="true" :richColors="true" />
   </div>
 </template>
 

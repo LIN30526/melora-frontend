@@ -2,9 +2,9 @@
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { 
-  Play, Heart, MoreHorizontal, 
+  Play, Heart, MoreHorizontal, Crown,
   ChevronLeft, Share2, ChevronUp, ChevronDown,
-  Music, Pencil, Trash2, X, Camera
+  Music, Pencil, Trash2, X, Camera, Users
 } from 'lucide-vue-next'
 import { getPlaylistDetail } from '@/api/playlist'
 import { toggleFavoriteSong } from '@/api/song'
@@ -35,6 +35,8 @@ import { uploadCover } from '@/api/upload'
 import { toast } from 'vue-sonner'
 import EmptyState from '@/components/EmptyState.vue'
 import SongContextMenu from '@/components/SongContextMenu.vue'
+import ShareDialog from '@/components/ShareDialog.vue'
+import { getPlaylistVersion } from '@/api/userFeatures'
 
 const appStore = useAppStore()
 const route = useRoute()
@@ -48,6 +50,7 @@ const cardAccentColor = ref('rgba(0, 120, 255, 0.3)')
 const playlist = ref<Playlist | null>(null)
 const songs = ref<Song[]>([])
 const isLoading = ref(true)
+const isCollabActive = ref(false)
 
 const scrollY = ref(0)
 const isStickyHeaderVisible = computed(() => scrollY.value > 400)
@@ -63,6 +66,14 @@ const fetchPlaylistDetail = async () => {
     if (res.code === 200) {
       playlist.value = res.data
       songs.value = res.data.songs || []
+      
+      // Check for collab status
+      try {
+        const collabRes = await getPlaylistVersion(route.params.id as string)
+        isCollabActive.value = collabRes.code === 200
+      } catch (err) {
+        isCollabActive.value = false
+      }
       
       if (playlist.value.coverUrl) {
         setGlobalThemeFromImage(playlist.value.coverUrl)
@@ -232,9 +243,9 @@ const onImageError = (e: Event) => {
   target.src = defaultCover
 }
 
+const isShareOpen = ref(false)
 const handleShare = () => {
-  // 模拟分享逻辑
-  toast.success('分享链接已复制到剪贴板')
+  isShareOpen.value = true
 }
 
 const coverInput = ref<HTMLInputElement | null>(null)
@@ -330,6 +341,10 @@ const handleCoverChange = async (event: Event) => {
           <div class="space-y-3">
             <h1 class="text-3xl md:text-5xl font-black text-foreground tracking-tight leading-tight">
               {{ playlist.name }}
+              <div v-if="isCollabActive" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 ml-3 align-middle">
+                <Users class="w-3.5 h-3.5 text-purple-500" />
+                <span class="text-[10px] font-black uppercase tracking-widest text-purple-500">协作模式</span>
+              </div>
             </h1>
             <p v-if="playlist.description" class="text-foreground/40 text-xs md:text-sm max-w-2xl leading-relaxed font-serif italic">
               {{ playlist.description }}
@@ -367,6 +382,9 @@ const handleCoverChange = async (event: Event) => {
                 <DropdownMenuContent align="end" class="w-44 bg-popover/90 dark:bg-popover/95 backdrop-blur-xl border-border rounded-2xl p-2 shadow-2xl flex flex-col gap-1">
                   <DropdownMenuItem @click="handleEdit" class="gap-3 cursor-pointer rounded-xl focus:bg-brand/10 focus:text-brand py-2.5 px-3 transition-all outline-none text-foreground/90 group">
                     <Pencil :size="16" class="text-brand" /> <span class="text-[13px] font-bold group-hover:translate-x-0.5 transition-transform">编辑歌单信息</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem @click="router.push(`/playlist/${playlist?.id}/collab`)" class="gap-3 cursor-pointer rounded-xl focus:bg-brand/10 focus:text-brand py-2.5 px-3 transition-all outline-none text-foreground/90 group">
+                    <Users :size="16" class="text-purple-500" /> <span class="text-[13px] font-bold group-hover:translate-x-0.5 transition-transform">进入协作模式</span>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator class="opacity-30 mx-2" />
                   <DropdownMenuItem @click="isDeleteOpen = true" class="gap-3 cursor-pointer rounded-xl focus:bg-brand/10 focus:text-brand py-2.5 px-3 transition-all outline-none group text-foreground/90">
@@ -412,7 +430,10 @@ const handleCoverChange = async (event: Event) => {
                 <img :src="song.coverUrl || defaultCover" @error="onImageError" loading="lazy" class="w-full h-full object-cover" />
               </div>
               <div class="flex flex-col min-w-0">
-                <span class="text-[15px] font-bold text-foreground/90 truncate group-hover:text-brand transition-colors font-sans">{{ song.title }}</span>
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-[15px] font-bold text-foreground/90 truncate group-hover:text-brand transition-colors font-sans">{{ song.title }}</span>
+                  <Crown v-if="song.isVip" class="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0 shadow-sm" />
+                </div>
                 <span class="text-[12px] text-foreground/30 truncate mt-0.5 font-serif italic group-hover:text-foreground/50 transition-colors">{{ song.artist }}</span>
               </div>
             </div>
@@ -544,6 +565,12 @@ const handleCoverChange = async (event: Event) => {
           </div>
         </DialogContent>
       </Dialog>
+
+      <!-- Share Dialog -->
+      <ShareDialog 
+        v-model:open="isShareOpen" 
+        :playlist="playlist" 
+      />
     </div>
   </div>
 </template>

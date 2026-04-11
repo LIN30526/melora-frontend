@@ -26,6 +26,27 @@ export interface Song {
   musicUrl: string    // 核心：由 Nginx 直接代理出音频的完整 URL
   coverUrl?: string   // 封面的完整 URL
   isFavorited?: boolean // 当前用户是否已收藏
+  isVip?: boolean      // 是否为 VIP 歌曲
+  playCount?: number   // 播放次数
+  bpm?: number         // 节奏
+}
+
+export interface Artist {
+  id: string
+  name: string
+  avatarUrl?: string
+  description?: string
+  songCount?: number
+  albumCount?: number
+}
+
+export interface Album {
+  id: string
+  title: string
+  artist: string
+  coverUrl?: string
+  releaseDate?: string
+  songCount?: number
 }
 
 // 4. 歌单实体结构
@@ -37,6 +58,10 @@ export interface Playlist {
   creatorId?: string
   songs?: Song[]      // 歌单里包含的歌曲数组
   songCount?: number  // 歌曲总数
+  isFavorite?: boolean
+  isCollaborative?: boolean
+  isPublic?: boolean
+  version?: number
   createdAt?: string
 }
 
@@ -49,7 +74,8 @@ export interface LoginResponse {
 
 // 6. 分页视图对象 (VO)
 export interface PageVO<T> {
-  list: T[]
+  records?: T[] // 标准的分页字段
+  list?: T[]    // 部分搜索接口使用的字段
   total: number
 }
 
@@ -88,4 +114,16 @@ export interface SeckillRecord {
   activityId: string
   createdAt: string
   updatedAt?: string
+}
+
+// 8. 播放排行榜相关
+export interface LeaderboardVO {
+  total: number
+  updateTime: string
+  songs: SongRankVO[]
+}
+
+export interface SongRankVO extends Song {
+  rank: number
+  playCount: number
 }

@@ -1,5 +1,5 @@
 import request from './request'
-import type { Result, Song } from './types'
+import type { Result, Song, PageVO } from './types'
 
 /**
  * 歌曲列表请求参数
@@ -13,9 +13,9 @@ export interface SongListParams {
 
 /**
  * 1. 获取歌曲列表（可分页、筛选）
- * MyBatis-Plus 分页对象返回的是 records 字段
+ * 注意：后端 Page 对象映射到给前端时，记录列表字段名为 list
  */
-export function getSongs(params?: SongListParams): Promise<Result<{ records: Song[], total: number }>> {
+export function getSongs(params?: SongListParams): Promise<Result<PageVO<Song>>> {
   return request.get('/v1/songs', { params })
 }
 
@@ -46,6 +46,37 @@ export function getSongLyrics(id: string): Promise<Result<any>> {
  * 5. 获取推荐歌曲
  * @param limit 限制数量
  */
-export function getRecommendedSongs(limit: number = 10): Promise<Result<any>> {
+export function getRecommendedSongs(limit: number = 10): Promise<Result<Song[]>> {
   return request.get('/v1/songs/recommended', { params: { limit } })
+}
+
+/**
+ * 6. 获取 AI 电台下一首歌曲
+ * @param currentId 当前播放歌曲ID
+ */
+export function getNextDJSong(currentId: string): Promise<Result<Song>> {
+  return request.get(`/v1/songs/${currentId}/radio`)
+}
+
+/**
+ * 7. 获取相似歌曲 (AI 驱动)
+ * @param id 歌曲ID
+ * @param limit 数量限制
+ */
+export function getSimilarSongs(id: string | number, limit: number = 10): Promise<Result<Song[]>> {
+  return request.get(`/v1/songs/${id}/similar`, { params: { limit } })
+}
+
+/**
+ * 8. 按歌手获取歌曲
+ */
+export function getSongsByArtist(name: string, page: number = 1, size: number = 20): Promise<Result<PageVO<Song>>> {
+  return request.get(`/v1/songs/artist/${name}`, { params: { page, size } })
+}
+
+/**
+ * 9. 按专辑获取歌曲
+ */
+export function getSongsByAlbum(name: string, page: number = 1, size: number = 20): Promise<Result<PageVO<Song>>> {
+  return request.get(`/v1/songs/album/${name}`, { params: { page, size } })
 }

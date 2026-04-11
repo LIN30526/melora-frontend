@@ -1,11 +1,11 @@
 import request from './request'
-import type { Result, Song, Playlist } from './types'
+import type { Result, Song, Playlist, Artist, Album, PageVO } from './types'
 
 export interface SearchParams {
   q: string
   page?: number
   limit?: number
-  type?: 'song' | 'playlist' | 'all'  // song: 歌曲, playlist: 歌单, all: 全部
+  type?: 'song' | 'playlist' | 'artist' | 'album' | 'all'  // song: 歌曲, playlist: 歌单, artist: 歌手, album: 专辑, all: 全部
 }
 
 export interface AdvancedSearchParams {
@@ -22,8 +22,11 @@ export interface AdvancedSearchParams {
  * MyBatis-Plus 分页返回的是 records，但 VO 层包装后变成了 list
  */
 export interface SearchResult {
-  songs: { list: Song[], total: number }
-  playlists?: { list: Playlist[], total: number }
+  songs: PageVO<Song>
+  playlists: PageVO<Playlist>
+  artists: PageVO<Artist>
+  albums: PageVO<Album>
+  topArtist?: Artist
 }
 
 /**
@@ -47,4 +50,11 @@ export function advancedSearch(params: AdvancedSearchParams): Promise<Result<Sea
  */
 export function getHotKeywords(limit: number = 10): Promise<Result<string[]>> {
   return request.get('/v1/search/hot', { params: { limit } })
+}
+
+/**
+ * 4. 语义搜索（基于向量大模型）
+ */
+export function semanticSearch(q: string, size: number = 20): Promise<Result<SearchResult>> {
+  return request.get('/v1/search/semantic', { params: { q, size } })
 }

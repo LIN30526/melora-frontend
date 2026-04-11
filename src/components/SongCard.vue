@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { Play, Heart, MoreHorizontal } from 'lucide-vue-next'
+import { Play, Heart, MoreHorizontal, Crown } from 'lucide-vue-next'
 import { ref, onMounted, computed } from 'vue'
 import { usePlayerStore } from '@/stores/player'
 import { useDynamicTheme } from '@/composables/useDynamicTheme'
 import type { Song } from '@/api/types'
 import SongContextMenu from './SongContextMenu.vue'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   song: Song
-}>()
+  showVipBadge?: boolean
+}>(), {
+  showVipBadge: true
+})
 
 const isHovered = ref(false)
 const cardDominantColor = ref('rgba(255, 255, 255, 0.1)')
@@ -93,8 +96,9 @@ const toggleFavorite = (e: Event) => {
 
       <!-- 底部内嵌信息条 -->
       <div class="absolute bottom-0 inset-x-0 p-3 pointer-events-none flex flex-col justify-end text-left transition-all duration-300 z-10">
-        <h3 class="text-white font-bold tracking-wide text-sm md:text-[15px] truncate drop-shadow-md group-hover/card:text-brand transition-colors pointer-events-auto" :title="song.title">
-          {{ song.title }}
+        <h3 class="text-white font-bold tracking-wide text-sm md:text-[15px] truncate drop-shadow-md group-hover/card:text-brand transition-colors pointer-events-auto flex items-center gap-1.5" :title="song.title">
+          <span class="truncate">{{ song.title }}</span>
+          <Crown v-if="song.isVip && showVipBadge" class="w-3 h-3 text-amber-400 fill-amber-400 shrink-0 translate-y-[0.5px]" />
         </h3>
         <p class="text-white/70 text-[11px] md:text-xs mt-0.5 truncate drop-shadow-sm pointer-events-auto font-serif italic">
           {{ song.artist || 'Unknown Artist' }}

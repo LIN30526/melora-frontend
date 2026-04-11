@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import { Heart, Play, Activity, Flame, TrendingUp, TrendingDown, Minus, Plus } from 'lucide-vue-next'
+import { Heart, Play, Activity, Flame, TrendingUp, TrendingDown, Minus, Plus, Shuffle, Crown } from 'lucide-vue-next'
 import SongCard from '@/components/SongCard.vue'
 import SongCardSkeleton from '@/components/SongCardSkeleton.vue'
 import type { Song, Playlist } from '@/api/types'
 import { usePlayerStore } from '@/stores/player'
 import { getRecommendedSongs, toggleFavoriteSong, getSongs } from '@/api/song'
+import { getLeaderboard } from '@/api/leaderboard'
 import { getRecommendedPlaylists, getPlaylistDetail } from '@/api/playlist'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
-import { Shuffle } from 'lucide-vue-next'
 
 const playerStore = usePlayerStore()
 const currentSlide = ref(0)
@@ -49,7 +49,7 @@ const fetchHomeData = async () => {
     const [songsRes, playlistsRes, chartsRes] = await Promise.all([
       getRecommendedSongs(10),
       getRecommendedPlaylists(5),
-      getSongs({ limit: 10 })
+      getLeaderboard(20)
     ])
 
     if (songsRes.code === 200) {
@@ -61,10 +61,14 @@ const fetchHomeData = async () => {
       }
     }
     if (playlistsRes.code === 200) {
-      recommendedPlaylists.value = playlistsRes.data || []
+      // Filter out any tags containing "TRACKS" (usually "0 TRACKS" placeholders)
+      recommendedPlaylists.value = (playlistsRes.data || []).map((p: any) => ({
+        ...p,
+        tags: (p.tags || []).filter((tag: string) => !tag.toUpperCase().includes('TRACKS'))
+      }))
     }
     if (chartsRes.code === 200) {
-      topCharts.value = chartsRes.data.records || []
+      topCharts.value = chartsRes.data.songs || []
     }
   } catch (err) {
     console.error('Failed to fetch home data:', err)
@@ -147,6 +151,12 @@ const handleShufflePlay = (songs: Song[], title: string) => {
     toast.success(`正在随机播放：${title}`)
   }
 }
+const formatPlayCount = (num: number | undefined) => {
+  if (!num) return '0'
+  if (num >= 10000) return (num / 10000).toFixed(1) + 'w+' // Use Chinese standard 'w' or just 'k'
+  if (num >= 1000) return (num / 1000).toFixed(1) + 'k'
+  return num.toString()
+}
 </script>
 
 <template>
@@ -224,7 +234,7 @@ const handleShufflePlay = (songs: Song[], title: string) => {
 
 
             <div class="flex items-center gap-1.5">
-               <span class="text-[9px] font-mono font-bold text-foreground/50 border border-foreground/10 px-2 py-0.5 rounded-lg">TOP 10</span>
+               <span class="text-[9px] font-mono font-bold text-foreground/50 border border-foreground/10 px-2 py-0.5 rounded-lg">TOP 20</span>
                <Flame class="text-brand w-4 h-4 opacity-80" />
             </div>
 
@@ -239,8 +249,7 @@ const handleShufflePlay = (songs: Song[], title: string) => {
             <div
               v-for="(track, i) in topCharts"
               :key="track.id"
-              @click="handlePlayChartTrack(track)"
-              class="flex items-center gap-4 p-2.5 rounded-2xl transition-all duration-300 group cursor-pointer hover:bg-foreground/5 border border-transparent hover:pl-4 hover:border-l-[var(--brand-pink)]/30 hover:bg-foreground/[0.02]"
+              class="flex items-center gap-4 p-2.5 rounded-2xl transition-all duration-300 group border border-transparent hover:pl-4 hover:border-l-[var(--brand-pink)]/30 hover:bg-foreground/[0.02]"
             >
               <!-- 排名数字放大，更强的视觉冲击力 -->
               <div class="w-8 shrink-0 text-center">
@@ -249,7 +258,7 @@ const handleShufflePlay = (songs: Song[], title: string) => {
                 </span>
               </div>
               
-              <div class="relative w-10 h-10 rounded-xl overflow-hidden shrink-0 shadow-lg group-hover:shadow-[0_0_15px_rgba(255,255,255,0.15)] transition-shadow border border-foreground/5">
+              <div @click="handlePlayChartTrack(track)" class="relative w-10 h-10 rounded-xl overflow-hidden shrink-0 shadow-lg group-hover:shadow-[0_0_15px_rgba(255,255,255,0.15)] transition-shadow border border-foreground/5 cursor-pointer">
                 <img :src="track.coverUrl" :alt="track.title" loading="lazy" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity group-hover:scale-105 duration-500" />
                 <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 backdrop-blur-[1px] bg-black/20">
                   <Play fill="white" stroke="white" :size="14" class="ml-0.5" />
@@ -257,15 +266,18 @@ const handleShufflePlay = (songs: Song[], title: string) => {
               </div>
 
               <div class="flex-1 min-w-0 flex flex-col justify-center">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 overflow-hidden">
                   <span class="text-[14px] tracking-wide font-extrabold text-foreground group-hover:text-brand transition-colors truncate">{{ track.title }}</span>
+                  <Crown v-if="track.isVip" class="w-3 h-3 text-amber-400 fill-amber-400 shrink-0 translate-y-[0.5px]" />
                 </div>
                 <span class="text-[11px] text-foreground/50 font-medium group-hover:text-foreground/70 transition-colors truncate mt-0.5 font-serif italic">{{ track.artist }}</span>
               </div>
 
-              <div class="shrink-0 flex items-center justify-center w-6 opacity-60 group-hover:opacity-100 transition-opacity">
-                <TrendingUp v-if="i < 3" class="text-brand w-4 h-4" />
-                <Minus v-else class="text-foreground/50 w-4 h-4" />
+              <div class="shrink-0 flex items-center gap-1.5 opacity-100 transition-all pr-2">
+                <div class="px-2 py-0.5 bg-foreground/5 rounded-md border border-foreground/5 flex items-center gap-1.5">
+                  <Activity :size="10" class="text-foreground/30 group-hover:text-brand transition-colors" />
+                  <span class="text-[10px] font-mono font-bold text-foreground/40 group-hover:text-brand transition-colors">{{ formatPlayCount(track.playCount) }}</span>
+                </div>
               </div>
             </div>
           </div>
@@ -321,6 +333,7 @@ const handleShufflePlay = (songs: Song[], title: string) => {
                 v-for="song in recommendedSongs" 
                 :key="song.id" 
                 :song="song"
+                :showVipBadge="false"
                 @play="handlePlaySong"
                 @toggleFavorite="handleToggleFavorite"
               />
@@ -360,9 +373,7 @@ const handleShufflePlay = (songs: Song[], title: string) => {
                 </button>
               </div>
               
-              <div class="absolute top-3 left-3 bg-black/40 backdrop-blur-md px-2 py-0.5 rounded-md border border-white/10 group-hover/card:border-white/30 transition-colors">
-                <span class="text-[10px] font-mono font-bold text-white shadow-sm">{{ playlist.songs?.length || 0 }} TRACKS</span>
-              </div>
+
 
               <!-- 右上角添加歌单按钮 -->
               <button @click.stop="toast.info('收藏歌单功能即将上线')"

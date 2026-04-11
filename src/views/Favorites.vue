@@ -2,7 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { 
   Heart, Play, MoreHorizontal, 
-  ListMusic
+  ListMusic, Crown
 } from 'lucide-vue-next'
 import { usePlayerStore } from '@/stores/player'
 import { useFavoritesStore } from '@/stores/favorites'
@@ -127,16 +127,11 @@ const handleToggleFavorite = async (song: Song) => {
       </div>
 
       <!-- Stats Bar -->
-      <div v-if="songs.length > 0" class="flex items-center gap-8 py-4 border-y border-foreground/5 animate-in fade-in duration-1000 delay-200">
-        <div class="space-y-0.5">
-          <p class="text-xl font-bold font-mono">{{ songs.length }} <span class="text-xs font-sans text-foreground/40 font-medium ml-1">首</span></p>
-        </div>
-        <div class="w-px h-6 bg-foreground/5"></div>
-        <div class="space-y-0.5" v-if="songs.length > 0">
-          <p class="text-xl font-bold font-mono">
-            <span class="text-xs font-sans text-foreground/40 font-medium mr-2">听歌时长</span>
-            {{ formatDuration(songs.reduce((acc, s) => acc + s.duration, 0)) }}
-          </p>
+      <div v-if="songs.length > 0" class="flex items-center justify-between py-6 border-y border-foreground/5 animate-in fade-in duration-1000 delay-200">
+        <div class="flex items-center gap-6 pl-8">
+          <div class="space-y-0.5">
+            <p class="text-2xl font-black text-foreground font-mono tracking-tighter">{{ songs.length }} <span class="text-sm font-sans text-foreground/30 font-bold ml-4">首</span></p>
+          </div>
         </div>
       </div>
 
@@ -169,8 +164,9 @@ const handleToggleFavorite = async (song: Song) => {
 
             <!-- Info (Typo upgrade) -->
             <div class="flex-1 min-w-0">
-              <h3 class="text-base font-bold truncate group-hover:text-brand transition-colors">
-                {{ item.data.title }}
+              <h3 class="text-base font-bold truncate group-hover:text-brand transition-colors flex items-center gap-1.5">
+                <span class="truncate">{{ item.data.title }}</span>
+                <Crown v-if="item.data.isVip" class="w-3 h-3 text-amber-400 fill-amber-400 shrink-0 translate-y-[0.5px]" />
               </h3>
               <p class="text-xs text-foreground/50 font-serif italic mt-0.5 group-hover:text-foreground/70 transition-colors">
                 {{ item.data.artist }}

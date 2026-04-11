@@ -15,7 +15,6 @@ import { toggleFavoriteSong } from '@/api/song'
 import { toast } from 'vue-sonner'
 
 const playerStore = usePlayerStore()
-usePlayer() // 初始化音频逻辑
 const { currentThemeColor } = useDynamicTheme()
 
 const isHovered = ref(false)
@@ -130,10 +129,17 @@ const isPlayQueueOpen = ref(false)
       <div class="flex flex-col items-center gap-1.5 w-auto md:flex-1 mx-2">
         <div class="flex items-center justify-center gap-3 md:gap-5">
           <button 
-            @click="playerStore.playMode = 'random'"
-            :class="['transition-colors p-1 hidden sm:block', playerStore.playMode === 'random' ? 'text-brand' : 'text-foreground/20 hover:text-foreground']"
+            @click="playerStore.cyclePlayMode"
+            class="transition-all p-1.5 rounded-full hover:bg-foreground/5 active:scale-90"
+            :class="playerStore.playMode !== 'sequence' ? 'text-brand shadow-[0_0_10px_rgba(255,0,85,0.2)]' : 'text-foreground/30 hover:text-foreground'"
+            :title="playerStore.playMode === 'sequence' ? '顺序播放' : (playerStore.playMode === 'random' ? '随机播放' : '单曲循环')"
           >
-            <Shuffle :size="14" />
+            <Shuffle v-if="playerStore.playMode === 'random'" :size="16" />
+            <Repeat v-else-if="playerStore.playMode === 'sequence'" :size="16" />
+            <div v-else class="relative">
+              <Repeat :size="16" />
+              <span class="absolute -top-1 -right-1 text-[8px] font-black bg-brand text-white rounded-full w-3 h-3 flex items-center justify-center border border-background scale-75">1</span>
+            </div>
           </button>
           
           <button @click="playerStore.prevTrack" class="text-foreground/50 hover:text-foreground transition-all active:scale-95">
@@ -151,13 +157,6 @@ const isPlayQueueOpen = ref(false)
           
           <button @click="playerStore.nextTrack" class="text-foreground/50 hover:text-foreground transition-all active:scale-95">
             <SkipForward :size="18" fill="currentColor" />
-          </button>
-          
-          <button 
-            @click="playerStore.playMode = 'loop'"
-            :class="['transition-colors p-1 hidden sm:block', playerStore.playMode === 'loop' ? 'text-brand' : 'text-foreground/20 hover:text-foreground']"
-          >
-            <Repeat :size="14" />
           </button>
         </div>
 

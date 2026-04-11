@@ -4,32 +4,62 @@ import type { Song } from '@/api/types'
 import { getSongLyrics } from '@/api/song'
 import { recordPlay } from '@/api/history'
 import { parseLRC, type LyricLine } from '@/lib/lyrics'
+import { useUserStore } from './user'
+import { useAppStore } from './app'
+import { toast } from 'vue-sonner'
 
-type PlayMode = 'sequence' | 'random' | 'loop'
+type PlayMode = 'sequence' | 'random' | 'single'
 
 export const usePlayerStore = defineStore('player', () => {
+  const userStore = useUserStore()
+  const appStore = useAppStore()
+
   // 需要持久化的状态
   const currentSong = ref<Song | null>(null)
   const playlist = ref<Song[]>([])
   const playMode = ref<PlayMode>('sequence')
   const volume = ref<number>(1) // 0 到 1 之间
   const isMuted = ref<boolean>(false)
+  const currentTime = ref<number>(0) // 移动到需要持久化的状态中
 
   // 不需要持久化的运行时状态
   const isPlaying = ref<boolean>(false)
-  const currentTime = ref<number>(0)
   const duration = ref<number>(0)
-  const currentLyrics = ref<LyricLine[]>([])
+  const currentLyrics = ref<any[]>([])
 
   // Actions
   const play = (song?: Song) => {
+    // 权限拦截：未登录则中断播放并弹出登录弹窗
+    if (!userStore.isAuthenticated) {
+      appStore.showLoginModal = true
+      return
+    }
+
     if (song) {
+      // VIP 播放拦截：如果歌曲是 VIP 且用户既不是 VIP 也不是 Admin，则拦截并提示
+      if (song.isVip && !userStore.isVip) {
+        toast.info('该歌曲为 VIP 专享福利', {
+          description: '参与限时活动即可获取免费体验券，赢取全曲库特权',
+          action: {
+            label: '立即参与',
+            onClick: () => {
+              appStore.showSeckillOverlay = true
+            }
+          },
+          duration: 6000
+        })
+        return
+      }
+
+      // If a new song is provided, reset progress to 0
+      currentTime.value = 0
       currentSong.value = song
       // 记录播放历史
       if (song.id && !isNaN(Number(song.id))) {
         recordPlay(song.id).catch(err => console.error('Failed to record play history:', err))
       }
     }
+    
     if (currentSong.value) {
       isPlaying.value = true
     }
@@ -74,6 +104,9 @@ export const usePlayerStore = defineStore('player', () => {
       if (res.code === 200 && res.data) {
         if (typeof res.data === 'string') {
           currentLyrics.value = parseLRC(res.data)
+        } else if (res.data.lines) {
+          // Backend returns { lines: [{ text, time }] }
+          currentLyrics.value = res.data.lines
         } else if (res.data.lrc) {
           currentLyrics.value = parseLRC(res.data.lrc)
         } else if (Array.isArray(res.data)) {
@@ -99,10 +132,14 @@ export const usePlayerStore = defineStore('player', () => {
   const nextTrack = () => {
     if (playlist.value.length === 0) return
 
-    let nextIndex = 0
     const currentIndex = playlist.value.findIndex(s => s.id === currentSong.value?.id)
+    let nextIndex = 0
 
-    if (playMode.value === 'random') {
+    if (playMode.value === 'single') {
+      nextIndex = currentIndex
+      currentTime.value = 0
+      play(playlist.value[nextIndex])
+    } else if (playMode.value === 'random') {
       nextIndex = Math.floor(Math.random() * playlist.value.length)
     } else {
       nextIndex = (currentIndex + 1) % playlist.value.length
@@ -115,9 +152,22 @@ export const usePlayerStore = defineStore('player', () => {
     if (playlist.value.length === 0) return
 
     const currentIndex = playlist.value.findIndex(s => s.id === currentSong.value?.id)
-    const prevIndex = (currentIndex - 1 + playlist.value.length) % playlist.value.length
+    let prevIndex = 0
 
-    play(playlist.value[prevIndex])
+    if (playMode.value === 'single') {
+      prevIndex = currentIndex
+      currentTime.value = 0
+      play(playlist.value[prevIndex])
+    } else {
+      prevIndex = (currentIndex - 1 + playlist.value.length) % playlist.value.length
+      play(playlist.value[prevIndex])
+    }
+  }
+
+  const cyclePlayMode = () => {
+    const modes: PlayMode[] = ['sequence', 'random', 'single']
+    const currentIndex = modes.indexOf(playMode.value)
+    playMode.value = modes[(currentIndex + 1) % modes.length]!
   }
 
   const clearPlaylist = () => {
@@ -185,10 +235,11 @@ export const usePlayerStore = defineStore('player', () => {
     fetchLyrics,
     setPlaylist,
     playNext,
-    playWithContext
+    playWithContext,
+    cyclePlayMode
   }
 }, {
   persist: {
-    pick: ['currentSong', 'playlist', 'playMode', 'volume', 'isMuted']
+    pick: ['currentSong', 'playlist', 'playMode', 'volume', 'isMuted', 'currentTime']
   }
 })

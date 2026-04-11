@@ -39,6 +39,15 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
+  // --- AI 相似歌曲弹窗状态 ---
+  const showSimilarSongsDialog = ref(false)
+  const currentSimilarSong = ref<any>(null)
+
+  const openSimilarSongsDialog = (song: any) => {
+    currentSimilarSong.value = song
+    showSimilarSongsDialog.value = true
+  }
+
   const clearSearchHistory = () => {
     searchHistory.value = []
   }
@@ -142,6 +151,9 @@ export const useAppStore = defineStore('app', () => {
     addSearchHistory,
     removeSearchHistory,
     clearSearchHistory,
+    showSimilarSongsDialog,
+    currentSimilarSong,
+    openSimilarSongsDialog,
     toggleTheme,
     setBrandColor,
     updateDocumentTheme,

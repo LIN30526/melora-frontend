@@ -2,6 +2,7 @@
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { X, Clock, Zap, CheckCircle2, AlertCircle, ShoppingBag, Loader2, ChevronRight, Crown } from 'lucide-vue-next'
 import { useAppStore } from '@/stores/app'
+import { useUserStore } from '@/stores/user'
 import { getActivities, getActivityStatus, doSeckill, getMyRecords } from '@/api/seckill'
 import type { SeckillActivity, SeckillRecord } from '@/api/types'
 import { toast } from 'vue-sonner'
@@ -11,6 +12,7 @@ import relativeTime from 'dayjs/plugin/relativeTime'
 dayjs.extend(relativeTime)
 
 const appStore = useAppStore()
+const userStore = useUserStore()
 const isClosing = ref(false)
 const isLoadingActivities = ref(true)
 const activities = ref<SeckillActivity[]>([])
@@ -84,8 +86,7 @@ const syncStatus = async () => {
         if (status === 'NOT_STARTED') {
           isOpen = false
           countdownStr = '即将开始'
-          // 尝试计算距离开始时间
-          if (startTime) countdownStr = `距开始: ${calculateTimeDiff(dayjs(), dayjs(startTime))}`
+          if (startTime) countdownStr = `距开始: ${calculateTimeDiff(dayjs(), parseServerTime(startTime))}`
         } else if (status === 'ENDED') {
           isOpen = false
           isEnded = true
@@ -95,8 +96,7 @@ const syncStatus = async () => {
           countdownStr = '已售罄'
         } else if (status === 'IN_PROGRESS') {
           isOpen = true
-          // 直接利用当前本地时间与结束时间之差，因后端已作强制判断，不担心漂移过大
-          if (endTime) countdownStr = `距结束: ${calculateTimeDiff(dayjs(), dayjs(endTime))}`
+          if (endTime) countdownStr = `距结束: ${calculateTimeDiff(dayjs(), parseServerTime(endTime))}`
         }
 
         liveStatus.value[activity.id] = {
@@ -112,9 +112,40 @@ const syncStatus = async () => {
   }
 }
 
+/**
+ * 鲁棒的时间解析函数
+ * 处理后端带空格、微秒的非标准格式，如 "2026-04-30 08:07:26.074000 +00:00"
+ */
+const parseServerTime = (timeStr: any) => {
+  if (timeStr === null || timeStr === undefined) return dayjs(0)
+  
+  // 处理数字格式时间戳 (秒级)
+  // 如果是数字且小于 10^12 (意味着不是毫秒)，则视为秒，乘以 1000
+  if (typeof timeStr === 'number') {
+    return dayjs(timeStr < 10000000000 ? timeStr * 1000 : timeStr)
+  }
+  
+  if (typeof timeStr !== 'string') return dayjs(timeStr)
+  
+  // 处理字符串格式
+  let cleaned = timeStr.trim().replace(/\s+/, 'T').replace(/T(\d{2}:\d{2}:\d{2})\s+([\+\-])/, 'T$1$2')
+  cleaned = cleaned.replace(/(\.\d{3})\d+/, '$1')
+  
+  const d = dayjs(cleaned)
+  return d.isValid() ? d : dayjs(0)
+}
+
 const calculateTimeDiff = (start: dayjs.Dayjs, end: dayjs.Dayjs) => {
+  // 防御性检查：如果结束时间是 1970 年（无效日期）或者结束时间早于当前时间
+  if (end.year() < 2000 || end.isBefore(start)) {
+    return '已结束'
+  }
+  
   const diffHours = end.diff(start, 'hour')
   const diffMinutes = end.diff(start, 'minute') % 60
+  
+  if (diffHours === 0 && diffMinutes === 0) return '即将结束'
+  
   return `${diffHours} 小时 ${diffMinutes} 分钟`
 }
 
@@ -143,7 +174,11 @@ const handleSeckill = async (activity: SeckillActivity) => {
     const res = await doSeckill(activity.id)
     if (res.code === 200 && res.data.success) {
       toast.success('🎉 抢购成功！已添加至您的账户')
-      await fetchRecords() // Refresh records
+      // 即时执行双重确权：获取个人资料 + 扫描抢购记录
+      await userStore.fetchUserInfo()
+      await userStore.checkVipAccess()
+      
+      await fetchRecords() // 刷新我的抢购列表
       await syncStatus()   // Refresh stock
     } else {
       toast.error(res.data?.message || res.message || '抢购失败，可能库存不足或操作频繁')
@@ -278,7 +313,7 @@ onUnmounted(() => {
                                {{ activities.find(a => a.id === record.activityId)?.title && !activities.find(a => a.id === record.activityId)?.title.includes('测试') ? activities.find(a => a.id === record.activityId)?.title : '顶级 VIP 体验券' }}
                              </p>
                              <p class="text-[12px] text-muted-foreground mt-1.5 tracking-wider">
-                               {{ dayjs(record.createdAt).format('YYYY.MM.DD HH:mm') }}
+                               {{ parseServerTime(record.createdAt).format('YYYY.MM.DD HH:mm') }}
                              </p>
                            </div>
                         </div>

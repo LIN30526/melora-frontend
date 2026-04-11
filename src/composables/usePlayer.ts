@@ -1,8 +1,10 @@
-import { watch, onMounted, onUnmounted } from 'vue'
+import { watch, onUnmounted } from 'vue'
 import { usePlayerStore } from '@/stores/player'
+import { useAudioVisualizer } from '@/composables/useAudioVisualizer'
 
 export function usePlayer() {
   const playerStore = usePlayerStore()
+  const { resume: resumeVisualizer } = useAudioVisualizer()
   
   // Use a global singleton audio object to ensure persistence across UI refreshes
   if (!window._melora_audio) {
@@ -13,23 +15,34 @@ export function usePlayer() {
 
   // 初始化 Audio 实例
   const initAudio = () => {
-    if (audio.onloadedmetadata) return // Already initialized
-    console.log('[usePlayer] Initializing Persistent Audio instance')
+    // If we've already set up these specific handlers, don't double up
+    if (audio.onloadedmetadata && audio.ontimeupdate) return 
     try {
-    
       // 同步时长
       audio.onloadedmetadata = () => {
         playerStore.duration = audio?.duration || 0
+        // 核心：当元数据加载完成后，如果 Store 有记录的进度且音频还在起步阶段，则同步进度
+        if (playerStore.currentTime > 0 && audio.currentTime < 1) {
+          audio.currentTime = playerStore.currentTime
+        }
       }
 
       // 同步当前时间
       audio.ontimeupdate = () => {
-        playerStore.currentTime = audio?.currentTime || 0
+        // 只有在非跳转状态下才反向同步
+        if (Math.abs(playerStore.currentTime - audio.currentTime) < 2) {
+          playerStore.currentTime = audio?.currentTime || 0
+        }
       }
 
       // 播放结束处理
       audio.onended = () => {
-        playerStore.nextTrack()
+        if (playerStore.playMode === 'single') {
+          audio.currentTime = 0
+          audio.play().catch(() => {})
+        } else {
+          playerStore.nextTrack()
+        }
       }
 
       // 错误处理
@@ -42,12 +55,22 @@ export function usePlayer() {
     }
   }
 
+  // Immediate initialization in setup to catch early state changes after refresh
+  initAudio()
+
   // 监听播放状态变化
   watch(() => playerStore.isPlaying, (isPlaying) => {
-    if (!audio) initAudio()
     if (isPlaying) {
+      // 在播放时尝试恢复 AudioContext，解决刷新后浏览器限制导致的静音/停顿
+      resumeVisualizer()
+      
+      // Ensure audio starts from the beginning if store progress is 0
+      if (audio && playerStore.currentTime === 0) {
+        audio.currentTime = 0
+      }
+      
       audio?.play().catch(err => {
-        if (err.name !== 'NotAllowedError') { // Ignore autoplay block errors
+        if (err.name !== 'NotAllowedError') {
            console.error('[usePlayer] Play failed:', err)
         }
         playerStore.isPlaying = false
@@ -61,11 +84,19 @@ export function usePlayer() {
   watch(() => playerStore.currentSong, (song) => {
     if (!audio) initAudio()
     if (audio && song?.musicUrl) {
-      console.log('[usePlayer] Setting audio source:', song.musicUrl)
-      audio.src = song.musicUrl
-      if (playerStore.isPlaying) {
-        audio.play().catch(() => {}) // Ignore errors here, handled by state watch
+      // 核心：只有当音乐源真正改变时才重置 src，防止路由跳转重放
+      const currentSrc = audio.src
+      const targetSrc = song.musicUrl.startsWith('http') 
+        ? song.musicUrl 
+        : window.location.origin + song.musicUrl
+
+      if (currentSrc !== targetSrc) {
+        audio.src = targetSrc
+        if (playerStore.isPlaying) {
+          audio.play().catch(() => {})
+        }
       }
+
       try {
         updateMediaSession(song)
       } catch (e) {
@@ -118,14 +149,11 @@ export function usePlayer() {
     }
   }
 
-  onMounted(() => {
-    initAudio()
-  })
+  // Removed onMounted initAudio call as it's now in setup
 
   onUnmounted(() => {
     // DO NOT kill audio on unmounted. 
     // This allows "Virtual Refreshes" of the UI without stopping the music.
-    console.log('[usePlayer] UI Component unmounted, keeping audio alive.')
   })
 
   return {

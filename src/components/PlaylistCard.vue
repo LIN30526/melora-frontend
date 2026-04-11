@@ -128,10 +128,6 @@ const onImageError = (e: Event) => {
         </button>
       </div>
 
-      <!-- 左上角曲目数标识 -->
-      <div class="absolute top-3 left-3 bg-black/40 backdrop-blur-md px-2 py-0.5 rounded-md border border-white/10 group-hover:border-white/30 transition-colors z-10">
-        <span class="text-[10px] font-mono font-bold text-white shadow-sm">{{ playlist.songs?.length || 0 }} TRACKS</span>
-      </div>
 
       <!-- 右上角添加歌单按钮 -->
       <button @click.stop="toast.info('收藏歌单功能即将上线')"

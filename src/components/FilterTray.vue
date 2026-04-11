@@ -5,34 +5,40 @@ import { Slider } from '@/components/ui/slider'
 import { Music2, Activity, Filter } from 'lucide-vue-next'
 import { useAppStore } from '@/stores/app'
 
+const props = defineProps<{
+  availableGenres?: string[]
+}>()
+
 const appStore = useAppStore()
-const genres = [
-  '流行', '摇滚', '嘻哈', 'R&B', '电子', '爵士', '古典', 'Lofi', '氛围', '古风'
-]
 
 const selectedGenres = ref<string[]>([])
-const bpmRange = ref([60, 180])
+const bpmRange = ref([40, 220]) // 默认最大刻度，不随搜索结果自动跳变
 
 const emit = defineEmits<{
   (e: 'change', filters: { genre?: string, bpmMin: number, bpmMax: number }): void
 }>()
-
-watch([selectedGenres, bpmRange], () => {
-  emit('change', {
-    genre: selectedGenres.value[0], // 目前后端仅支持单一流派
-    bpmMin: bpmRange.value[0] || 0,
-    bpmMax: bpmRange.value[1] || 220
-  })
-}, { deep: true })
 
 const toggleGenre = (genre: string) => {
   const index = selectedGenres.value.indexOf(genre)
   if (index > -1) {
     selectedGenres.value.splice(index, 1)
   } else {
-    // 强制单选以适配后端 current impl
     selectedGenres.value = [genre]
   }
+  emit('change', {
+    genre: selectedGenres.value[0],
+    bpmMin: bpmRange.value[0],
+    bpmMax: bpmRange.value[1]
+  })
+}
+
+const handleBpmChange = (val: number[]) => {
+  bpmRange.value = val
+  emit('change', {
+    genre: selectedGenres.value[0],
+    bpmMin: val[0],
+    bpmMax: val[1]
+  })
 }
 </script>
 
@@ -70,7 +76,7 @@ const toggleGenre = (genre: string) => {
       </div>
       <div class="flex flex-wrap gap-2">
         <Badge
-          v-for="genre in genres"
+          v-for="genre in availableGenres"
           :key="genre"
           variant="outline"
           class="cursor-pointer transition-all px-4 py-1.5 border-foreground/5 hover:border-brand/40 uppercase text-[10px] font-bold tracking-wider rounded-full overflow-hidden relative group/badge shadow-none"
@@ -96,7 +102,8 @@ const toggleGenre = (genre: string) => {
       </div>
       <div class="px-2 pt-2 pb-1">
         <Slider
-          v-model="bpmRange"
+          :model-value="bpmRange"
+          @update:model-value="handleBpmChange"
           :min="40"
           :max="220"
           :step="1"

@@ -15,6 +15,7 @@ import {
 } from 'lucide-vue-next'
 import { ref, onMounted } from 'vue'
 import { usePlayerStore } from '@/stores/player'
+import { useAppStore } from '@/stores/app'
 import { toggleFavoriteSong } from '@/api/song'
 import { getMyPlaylists, addSongToPlaylist } from '@/api/playlist'
 import type { Song, Playlist } from '@/api/types'
@@ -26,6 +27,7 @@ const props = defineProps<{
 }>()
 
 const playerStore = usePlayerStore()
+const appStore = useAppStore()
 const myPlaylists = ref<Playlist[]>([])
 const isAddDialogOpen = ref(false)
 
@@ -103,6 +105,14 @@ onMounted(() => {
         <span>下一首播放</span>
       </DropdownMenuItem>
       
+      <DropdownMenuItem 
+        @click="appStore.openSimilarSongsDialog(song)"
+        class="gap-3 cursor-pointer focus:bg-brand/10 focus:text-brand group"
+      >
+        <Sparkles class="w-4 h-4 text-brand animate-pulse drop-shadow-[0_0_8px_var(--brand-glow)]" />
+        <span class="font-bold">智能推荐</span>
+      </DropdownMenuItem>
+      
       <DropdownMenuSeparator class="bg-foreground/5" />
       
       <DropdownMenuSub>
@@ -139,16 +149,6 @@ onMounted(() => {
 
       <DropdownMenuSeparator class="bg-foreground/5" />
       
-      <DropdownMenuItem class="gap-3 cursor-pointer focus:bg-brand/10 focus:text-brand">
-        <Share2 :size="16" />
-        <span>分享歌曲</span>
-      </DropdownMenuItem>
-      
-      <DropdownMenuItem class="gap-3 cursor-pointer focus:bg-brand/10 focus:text-brand">
-        <Info :size="16" />
-        <span>查看详情</span>
-      </DropdownMenuItem>
-
       <slot name="extra-bottom" />
 
     </DropdownMenuContent>

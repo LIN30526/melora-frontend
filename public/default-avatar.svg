@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <!-- Background -->
+  <rect width="200" height="200" fill="#18181b"/>
+  
+  <!-- Subtle gradient meshes to mimic glassmorphism / brand colors -->
+  <defs>
+    <radialGradient id="grad1" cx="30%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FF0055" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#18181b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="grad2" cx="70%" cy="70%" r="70%">
+      <stop offset="0%" stop-color="#8A2BE2" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#18181b" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+  </defs>
+
+  <circle cx="60" cy="60" r="100" fill="url(#grad1)" filter="url(#blur)"/>
+  <circle cx="140" cy="140" r="100" fill="url(#grad2)" filter="url(#blur)"/>
+  
+  <!-- Subtle border -->
+  <rect width="198" height="198" x="1" y="1" fill="none" stroke="#ffffff" stroke-opacity="0.05" rx="100"/>
+
+  <!-- User Icon (Lucide style) -->
+  <g transform="translate(60, 60)" stroke="#ffffff" stroke-opacity="0.4" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+    <circle cx="12" cy="7" r="4" />
+  </g>
+</svg>

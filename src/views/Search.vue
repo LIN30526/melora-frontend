@@ -8,28 +8,42 @@ import {
 import FilterTray from '@/components/FilterTray.vue'
 import { useAppStore } from '@/stores/app'
 import { usePlayerStore } from '@/stores/player'
-import { search, advancedSearch } from '@/api/search'
+import { search, advancedSearch, semanticSearch } from '@/api/search'
 import { toggleFavoriteSong } from '@/api/song'
 import PlaylistCard from '@/components/PlaylistCard.vue'
 import SongContextMenu from '@/components/SongContextMenu.vue'
 import { toast } from 'vue-sonner'
-import type { Song } from '@/api/types'
+import type { Song, Artist } from '@/api/types'
+import { Crown } from 'lucide-vue-next' // 导入皇冠图标
 
 const route = useRoute()
 const router = useRouter()
 const appStore = useAppStore()
 const playerStore = usePlayerStore()
 
-const searchQuery = ref((route.query.q as string) || '周杰伦') 
+const searchQuery = ref((route.query.q as string) || '') 
 const isSearching = ref(false)
 const showFilters = ref(false)
 const activeTab = ref('songs')
 const songResults = ref<Song[]>([])
 const playlistResults = ref<any[]>([])
+const artistResults = ref<Artist[]>([])
+const albumResults = ref<any[]>([])
+const topArtist = ref<Artist | null>(null)
 
 const activeFilters = ref<{ genre?: string, bpmMin: number, bpmMax: number }>({
   bpmMin: 60,
   bpmMax: 180
+})
+
+// 基因分析（仅用于辅助展示，不再反向绑定触发搜索）
+const availableGenres = computed(() => {
+  if (songResults.value.length === 0) return []
+  const genres = new Set<string>()
+  songResults.value.forEach(s => {
+    if (s.genre) genres.add(s.genre)
+  })
+  return Array.from(genres)
 })
 
 const handleFilterChange = (filters: { genre?: string, bpmMin: number, bpmMax: number }) => {
@@ -39,10 +53,8 @@ const handleFilterChange = (filters: { genre?: string, bpmMin: number, bpmMax: n
 
 const tabs = [
   { id: 'songs', label: '歌曲' },
-  { id: 'videos', label: '视频' },
   { id: 'albums', label: '专辑' },
   { id: 'playlists', label: '歌单' },
-  { id: 'lyrics', label: '歌词' },
   { id: 'artists', label: '歌手' }
 ]
 
@@ -56,6 +68,7 @@ const performSearch = async (query: string) => {
   if (!query.trim() && !showFilters.value) {
     songResults.value = []
     playlistResults.value = []
+    topArtist.value = null
     return
   }
   
@@ -68,8 +81,8 @@ const performSearch = async (query: string) => {
     let res;
     const isAdvanced = showFilters.value && (
       activeFilters.value.genre || 
-      activeFilters.value.bpmMin !== 60 || 
-      activeFilters.value.bpmMax !== 180
+      activeFilters.value.bpmMin !== 40 || 
+      activeFilters.value.bpmMax !== 220
     );
 
     if (isAdvanced) {
@@ -78,24 +91,33 @@ const performSearch = async (query: string) => {
         bpmMin: activeFilters.value.bpmMin,
         bpmMax: activeFilters.value.bpmMax,
         page: 1,
-        size: 20
+        size: 50
       })
+    } else if (route.query.mode === 'semantic') {
+      res = await semanticSearch(query || '氛围音乐', 40)
     } else {
-      let type: 'song' | 'playlist' | 'all' = 'song'
+      // 核心修复：补全 tab 到 type 的全映射
+      let type: 'song' | 'playlist' | 'artist' | 'album' | 'all' = 'all'
       if (activeTab.value === 'playlists') type = 'playlist'
-      if (activeTab.value === 'all') type = 'all'
+      if (activeTab.value === 'songs') type = 'song'
+      if (activeTab.value === 'artists') type = 'artist'
+      if (activeTab.value === 'albums') type = 'album'
 
       res = await search({
-        q: query || '周杰伦',
+        q: query || '热门',
         type: type,
         page: 1,
-        limit: 20
+        limit: 50
       })
     }
     
     if (res.code === 200 && res.data) {
-      songResults.value = res.data.songs?.list || []
-      playlistResults.value = res.data.playlists?.list || []
+      // 核心修复：搜索接口使用 list，标准分页使用 records
+      songResults.value = res.data.songs?.list || res.data.songs?.records || []
+      playlistResults.value = res.data.playlists?.list || res.data.playlists?.records || []
+      artistResults.value = res.data.artists?.list || res.data.artists?.records || []
+      albumResults.value = res.data.albums?.list || res.data.albums?.records || []
+      topArtist.value = res.data.topArtist || null
     }
   } catch (err: any) {
     console.error('Search failed:', err)
@@ -107,9 +129,17 @@ const performSearch = async (query: string) => {
   }
   
   if (query.trim() && route.query.q !== query) {
-    router.replace({ path: '/search', query: { q: query } })
+    router.replace({ 
+      path: '/search', 
+      query: { ...route.query, q: query } 
+    })
   }
 }
+
+// 监听 Tab 切换以自动刷新结果
+watch(activeTab, () => {
+  performSearch(searchQuery.value)
+})
 
 const handleToggleFavorite = async (song: Song) => {
   try {
@@ -153,43 +183,38 @@ watch(() => route.query.q, (newQ) => {
   <div class="w-full flex flex-col gap-6 pb-20 font-sans">
     <!-- Header Area -->
     <div class="flex flex-col gap-8 pt-4">
-      <!-- Artist Profile & Banner (Contextual) -->
-      <div v-if="searchQuery === '周杰伦' && songResults.length > 0" class="flex items-center justify-between gap-8 animate-in fade-in slide-in-from-top-4 duration-1000">
-        <div class="flex items-center gap-6">
-          <div class="w-20 h-20 rounded-full overflow-hidden border-2 border-foreground/10 shadow-2xl hover:scale-105 transition-transform duration-500">
-            <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&q=80&w=200" alt="Artist" class="w-full h-full object-cover" />
+      <!-- Top Artist Banner (Text-Only Style) -->
+      <div v-if="topArtist" @click="router.push('/artist/' + topArtist.name)" class="group relative w-fit py-4 animate-in fade-in slide-in-from-left-4 duration-1000 cursor-pointer">
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center gap-4">
+            <h1 class="text-3xl md:text-4xl font-black text-foreground tracking-tight flex items-center gap-4">
+              <span>歌手：{{ topArtist.name }}</span>
+              <ArrowRight class="w-6 h-6 text-brand group-hover:translate-x-2 transition-transform duration-500" />
+            </h1>
           </div>
-          <div class="flex flex-col gap-1">
-            <div class="flex items-center gap-3">
-              <h1 class="text-2xl font-black text-foreground">歌手：周杰伦</h1>
-              <ArrowRight class="w-4 h-4 text-brand" />
-            </div>
-            <div class="flex items-center gap-4 text-[12px] text-foreground/40 font-medium">
-              <span>单曲：998+</span>
-              <span>专辑：43</span>
-            </div>
+          <div class="flex items-center gap-6 px-1 text-[13px] font-bold text-foreground/30">
+            <span>单曲：{{ topArtist.songCount || 0 }}</span>
+            <span>专辑：{{ topArtist.albumCount || 0 }}</span>
           </div>
         </div>
       </div>
 
       <!-- Tabs Navigation -->
-      <div class="flex items-center justify-between border-b border-foreground/5">
-        <div class="flex items-center gap-10">
-          <button
-            v-for="tab in tabs"
-            :key="tab.id"
-            @click="activeTab = tab.id"
-            class="pb-4 text-[13px] font-bold transition-all relative"
-            :class="activeTab === tab.id ? 'text-foreground' : 'text-foreground/40 hover:text-foreground/70'"
-          >
-            {{ tab.label }}
-            <div v-if="activeTab === tab.id" class="absolute bottom-0 left-0 right-0 h-0.5 bg-brand animate-in fade-in zoom-in-y-0 duration-300"></div>
-          </button>
-        </div>
+      <div class="flex items-center gap-8 border-b border-foreground/5 mb-8">
+        <button 
+          v-for="tab in tabs.filter(t => t.id !== 'albums')" 
+          :key="tab.id"
+          @click="activeTab = tab.id"
+          class="pb-4 text-[13px] font-bold transition-all relative"
+          :class="activeTab === tab.id ? 'text-brand' : 'text-foreground/30 hover:text-foreground/60'"
+        >
+          {{ tab.label }}
+          <div v-if="activeTab === tab.id" class="absolute bottom-0 left-0 right-0 h-0.5 bg-brand animate-in fade-in zoom-in duration-300"></div>
+        </button>
       </div>
 
       <!-- Action Buttons -->
-      <div v-if="songResults.length > 0 || playlistResults.length > 0 || isSearching" class="flex items-center gap-4">
+      <div v-if="songResults.length > 0 || playlistResults.length > 0 || artistResults.length > 0 || isSearching" class="flex items-center gap-4">
         <button 
           v-if="songResults.length > 0"
           @click="playerStore.setPlaylist(songResults); playerStore.play(songResults[0])"
@@ -198,19 +223,24 @@ watch(() => route.query.q, (newQ) => {
           <Play class="w-4 h-4" fill="currentColor" />
           <span>随心播放</span>
         </button>
+        <!-- 只有歌曲筛选才有基因筛选 -->
         <button 
+          v-if="activeTab === 'songs'"
           @click="showFilters = !showFilters"
           class="flex items-center gap-2 px-6 py-2.5 rounded-full transition-all text-[12px] font-bold border border-foreground/5 hover:bg-foreground/5"
           :class="showFilters ? 'bg-brand/10 text-brand border-brand/20' : 'bg-transparent text-foreground/60'"
         >
           <SlidersHorizontal class="w-3.5 h-3.5" />
-          <span>深度筛选</span>
+          <span>基因筛选</span>
         </button>
       </div>
 
       <!-- Advanced Filter Tray -->
-      <div v-if="showFilters" class="w-full animate-in slide-in-from-top-4 duration-1000">
-        <FilterTray @change="handleFilterChange" />
+      <div v-if="showFilters && activeTab === 'songs'" class="w-full animate-in slide-in-from-top-4 duration-1000">
+        <FilterTray 
+          :available-genres="availableGenres" 
+          @change="handleFilterChange" 
+        />
       </div>
 
       <!-- Welcome / Suggestions Area -->
@@ -260,8 +290,12 @@ watch(() => route.query.q, (newQ) => {
             <div class="flex flex-col min-w-0">
               <div class="flex items-center gap-2">
                 <span class="text-[15px] font-black text-foreground/90 truncate group-hover:text-brand transition-colors font-sans">{{ song.title }}</span>
+                <!-- VIP Crown Icon (Replaces text badge) -->
+                <div v-if="song.isVip" class="flex items-center justify-center bg-yellow-400/10 border border-yellow-400/20 rounded-md px-1 py-0.5 shadow-[0_0_10px_rgba(255,215,0,0.2)]">
+                  <Crown class="w-2.5 h-2.5 text-[#FFD700] fill-[#FFD700] drop-shadow-[0_0_5px_rgba(255,215,0,0.8)]" />
+                </div>
               </div>
-               <span class="text-[12px] text-foreground/30 truncate mt-0.5 font-serif italic group-hover:text-foreground/50 transition-colors">{{ song.artist }}</span>
+              <span @click.stop="router.push('/artist/' + song.artist)" class="text-[12px] text-foreground/30 truncate mt-0.5 font-serif italic hover:text-brand hover:underline transition-all cursor-pointer w-fit">{{ song.artist }}</span>
             </div>
           </div>
 
@@ -274,7 +308,12 @@ watch(() => route.query.q, (newQ) => {
 
           <!-- Album -->
           <div class="min-w-0">
-            <span class="text-[12px] text-foreground/30 truncate group-hover:text-foreground/60 transition-colors font-serif italic">{{ song.album }}</span>
+            <span 
+              @click.stop="router.push(`/album/${encodeURIComponent(song.album || '')}`)"
+              class="text-[12px] text-foreground/30 truncate hover:text-brand hover:underline transition-all cursor-pointer font-serif italic"
+            >
+              {{ song.album }}
+            </span>
           </div>
 
           <!-- Duration & Actions -->
@@ -300,6 +339,24 @@ watch(() => route.query.q, (newQ) => {
           :key="playlist.id" 
           :playlist="playlist" 
         />
+      </div>
+    </div>
+
+    <!-- Artist Results Grid (Text-Only Style) -->
+    <div v-else-if="activeTab === 'artists' && artistResults.length > 0" class="w-full pt-4 animate-in fade-in duration-700">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div v-for="artist in artistResults" :key="artist.id" 
+             @click="router.push('/artist/' + artist.name)"
+             class="flex items-center justify-between p-6 rounded-3xl bg-foreground/[0.02] border border-foreground/5 hover:border-brand/30 hover:bg-brand/5 transition-all cursor-pointer group">
+          <div class="flex flex-col gap-1 min-w-0">
+            <span class="text-lg font-black text-foreground group-hover:text-brand transition-colors truncate">{{ artist.name }}</span>
+            <div class="flex items-center gap-3 text-[11px] font-bold text-foreground/30">
+              <span>单曲：{{ artist.songCount || 0 }}</span>
+              <span>专辑：{{ artist.albumCount || 0 }}</span>
+            </div>
+          </div>
+          <ArrowRight class="w-5 h-5 text-brand opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
+        </div>
       </div>
     </div>
 
