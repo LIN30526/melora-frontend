@@ -164,9 +164,9 @@ const formatPlayCount = (num: number | undefined) => {
 <template>
   <div class="h-full">
     <!-- ================= 顶部区块 ================= -->
-    <section class="flex flex-col lg:flex-row gap-6 lg:gap-8 mb-12 h-auto lg:h-[340px] xl:h-[420px]">
+    <section class="flex flex-col lg:flex-row gap-6 lg:gap-8 mb-8 md:mb-12 h-auto lg:h-[340px] xl:h-[420px]">
       <!-- 左侧：音乐/专辑轮播图 (Carousel) - 弹性伸缩 -->
-      <div class="flex-1 min-w-full lg:min-w-[300px] relative h-[300px] lg:h-full rounded-[2rem] overflow-hidden group shadow-[0_20px_40px_rgba(0,0,0,0.6)] bg-foreground/5 transition-shadow duration-500 hover:shadow-[0_20px_60px_rgba(255,0,85,0.15)]">
+      <div class="flex-1 min-w-full lg:min-w-[300px] relative h-[280px] sm:h-[320px] lg:h-full rounded-[1.5rem] md:rounded-[2rem] overflow-hidden group shadow-[0_20px_40px_rgba(0,0,0,0.6)] bg-foreground/5 transition-shadow duration-500 hover:shadow-[0_20px_60px_rgba(255,0,85,0.15)]">
         <div
           v-for="(slide, index) in carouselSlides"
           :key="index"
@@ -179,16 +179,16 @@ const formatPlayCount = (num: number | undefined) => {
           <div class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-background/80 to-transparent flex flex-col justify-end pointer-events-none z-0"></div>
 
           <!-- 内容区 -->
-          <div class="absolute inset-0 p-12 flex flex-col justify-center z-10 pointer-events-none">
+          <div class="absolute inset-0 p-6 md:p-12 flex flex-col justify-center z-10 pointer-events-none">
             <div class="flex items-center gap-3 mb-4">
               <div class="w-1.5 h-1.5 rounded-full bg-brand animate-[pulse-fast_2s_infinite] shadow-[0_0_10px_var(--brand-pink)]"></div>
               <span class="text-[11px] font-bold tracking-[0.2em] text-brand uppercase">{{ carouselSongs[index]?.title || slide.tag }}</span>
             </div>
             
-            <h1 class="text-4xl md:text-[56px] lg:text-[72px] font-black tracking-tighter leading-[1.1] text-foreground mb-4 w-4/5 drop-shadow-2xl font-sans">
+            <h1 class="text-3xl sm:text-4xl md:text-[56px] lg:text-[72px] font-black tracking-tighter leading-[1.1] text-foreground mb-4 w-full md:w-4/5 drop-shadow-2xl font-sans">
               {{ carouselSongs[index]?.title || slide.title }}
             </h1>
-            <p class="text-[13px] md:text-[14px] text-foreground/70 max-w-md leading-relaxed font-sans font-light mb-6 md:mb-10 group-hover:text-foreground/90 transition-colors">
+            <p class="text-[12px] md:text-[14px] text-foreground/70 max-w-md leading-relaxed font-sans font-light mb-6 md:mb-10 group-hover:text-foreground/90 transition-colors line-clamp-2 md:line-clamp-none">
               {{ carouselSongs[index]?.artist ? `来自 ${carouselSongs[index].artist} 的最新单曲。` : slide.description }}
             </p>
 
@@ -196,13 +196,13 @@ const formatPlayCount = (num: number | undefined) => {
             <div class="flex gap-4 items-center pointer-events-auto">
               <button 
                 @click="carouselSongs[index] ? handlePlaySong(carouselSongs[index]) : null"
-                class="flex items-center gap-2 bg-brand hover:bg-white hover:text-black text-primary-foreground px-10 py-4 rounded-full font-bold text-[14px] tracking-widest transition-all duration-300 shadow-[0_0_20px_rgba(255,0,85,0.4)] hover:shadow-[0_0_30px_rgba(255,255,255,0.5)] hover:-translate-y-1">
+                class="flex items-center gap-2 bg-brand hover:bg-white hover:text-black text-primary-foreground px-6 py-3 sm:px-10 sm:py-4 rounded-full font-bold text-[12px] sm:text-[14px] tracking-widest transition-all duration-300 shadow-[0_0_20px_rgba(255,0,85,0.4)] hover:shadow-[0_0_30px_rgba(255,255,255,0.5)] hover:-translate-y-1">
                 立即播放
               </button>
               <button 
                 @click="carouselSongs[index] ? handleToggleFavorite(carouselSongs[index]) : null"
-                class="w-14 h-14 rounded-full border border-foreground/20 flex items-center justify-center text-foreground/80 hover:text-foreground hover:bg-foreground/10 hover:border-brand/50 transition-all duration-300 backdrop-blur-sm hover:-translate-y-1 hover:shadow-[0_0_20px_rgba(255,0,85,0.2)]">
-                <Heart :size="22" :class="carouselSongs[index]?.isFavorited ? 'fill-brand text-brand' : ''" />
+                class="w-11 h-11 sm:w-14 sm:h-14 rounded-full border border-foreground/20 flex items-center justify-center text-foreground/80 hover:text-foreground hover:bg-foreground/10 hover:border-brand/50 transition-all duration-300 backdrop-blur-sm hover:-translate-y-1 hover:shadow-[0_0_20px_rgba(255,0,85,0.2)]">
+                <Heart :size="18" :class="carouselSongs[index]?.isFavorited ? 'fill-brand text-brand' : ''" />
               </button>
             </div>
           </div>
@@ -223,7 +223,7 @@ const formatPlayCount = (num: number | undefined) => {
       </div>
 
       <!-- 右侧：巅峰榜单 (作为队列样式展示) - 弹性自适应边栏 -->
-      <div class="w-full lg:w-[300px] xl:w-[380px] shrink-0 h-[400px] lg:h-full flex flex-col gap-6">
+      <div class="w-full lg:w-[300px] xl:w-[380px] shrink-0 h-[320px] sm:h-[400px] lg:h-full flex flex-col gap-6">
         
         <div class="h-full rounded-[2rem] bg-background/60 backdrop-blur-2xl border border-foreground/5 p-5 flex flex-col relative shadow-xl hover:shadow-[0_10px_30px_rgba(0,0,0,0.5)] transition-shadow duration-300 group/charts">
           <!-- 背景光晕：增加一点质感 -->
@@ -289,7 +289,7 @@ const formatPlayCount = (num: number | undefined) => {
     </section>
 
     <!-- ================= 推荐单曲区块 (SongCard 演示) ================= -->
-    <section class="mb-12">
+    <section class="mb-8 md:mb-12">
       <div class="w-full">
         <div class="flex items-end justify-between mb-8">
           <h2 class="text-[20px] font-black tracking-widest uppercase text-foreground flex items-center gap-3">

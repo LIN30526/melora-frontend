@@ -82,7 +82,7 @@ const isPlayQueueOpen = ref(false)
 
 <template>
   <div 
-    class="fixed bottom-0 left-1/2 -translate-x-1/2 w-[94%] md:w-[85%] max-w-4xl z-50 h-28 flex flex-col justify-end pb-4 md:pb-6 pointer-events-none group/player-wrapper"
+    class="fixed bottom-0 left-1/2 -translate-x-1/2 w-[95%] md:w-[85%] max-w-4xl z-50 h-28 flex flex-col justify-end pb-4 md:pb-6 pointer-events-none group/player-wrapper"
     @mouseenter="isHovered = true"
     @mouseleave="isHovered = false"
   >
@@ -90,9 +90,16 @@ const isPlayQueueOpen = ref(false)
     <div class="absolute inset-0 pointer-events-auto h-full w-full"></div>
 
     <div 
-      class="w-full bg-background/85 backdrop-blur-2xl border border-foreground/5 rounded-2xl p-4 flex items-center justify-between shadow-[0_20px_40px_-5px_rgba(0,0,0,0.6)] relative transition-all duration-500 pointer-events-auto"
+      class="w-full bg-background/85 backdrop-blur-2xl border border-foreground/5 rounded-2xl p-3 md:p-4 flex items-center justify-between shadow-[0_20px_40px_-5px_rgba(0,0,0,0.6)] relative transition-all duration-500 pointer-events-auto"
       :class="isHovered ? 'translate-y-0 opacity-100' : 'md:translate-y-24 md:opacity-0 translate-y-0 opacity-100'"
     >
+      <!-- Mobile Minimalist Progress Bar (顶部单线条) -->
+      <div class="absolute top-0 left-4 right-4 h-[2px] md:hidden overflow-hidden rounded-full bg-foreground/5">
+        <div 
+          class="h-full bg-brand transition-all duration-300"
+          :style="{ width: `${(playerStore.currentTime / (playerStore.duration || 1)) * 100}%` }"
+        ></div>
+      </div>
       <!-- 极简背景光晕 (更柔和) -->
       <div 
         class="absolute inset-0 -z-10 opacity-10 blur-[40px] transition-colors duration-1000"
@@ -112,9 +119,9 @@ const isPlayQueueOpen = ref(false)
           </div>
         </div>
 
-        <div class="flex flex-col min-w-0 pr-1">
-          <h4 class="font-bold text-[13px] text-foreground truncate leading-tight">{{ playerStore.currentSong?.title || '未在播放' }}</h4>
-          <p class="text-[10px] text-foreground/40 truncate mt-0.5">{{ playerStore.currentSong?.artist || 'Melora' }}</p>
+        <div class="flex flex-col min-w-0 pr-1 flex-1">
+          <h4 class="font-bold text-[12px] md:text-[13px] text-foreground truncate leading-tight">{{ playerStore.currentSong?.title || '未在播放' }}.</h4>
+          <p class="text-[9px] md:text-[10px] text-foreground/40 truncate mt-0.5">{{ playerStore.currentSong?.artist || 'Melora' }}</p>
         </div>
         <button 
           @click="handleToggleFavorite" 
@@ -126,19 +133,19 @@ const isPlayQueueOpen = ref(false)
       </div>
 
       <!-- Center: Controls (减小尺寸和间距) -->
-      <div class="flex flex-col items-center gap-1.5 w-auto md:flex-1 mx-2">
-        <div class="flex items-center justify-center gap-3 md:gap-5">
+      <div class="flex flex-col items-center gap-1.5 w-auto md:flex-1 mx-1 sm:mx-2 shrink-0">
+        <div class="flex items-center justify-center gap-2.5 sm:gap-4 md:gap-5">
           <button 
             @click="playerStore.cyclePlayMode"
             class="transition-all p-1.5 rounded-full hover:bg-foreground/5 active:scale-90"
             :class="playerStore.playMode !== 'sequence' ? 'text-brand shadow-[0_0_10px_rgba(255,0,85,0.2)]' : 'text-foreground/30 hover:text-foreground'"
             :title="playerStore.playMode === 'sequence' ? '顺序播放' : (playerStore.playMode === 'random' ? '随机播放' : '单曲循环')"
           >
-            <Shuffle v-if="playerStore.playMode === 'random'" :size="16" />
-            <Repeat v-else-if="playerStore.playMode === 'sequence'" :size="16" />
+            <Shuffle v-if="playerStore.playMode === 'random'" :size="15" />
+            <Repeat v-else-if="playerStore.playMode === 'sequence'" :size="15" />
             <div v-else class="relative">
-              <Repeat :size="16" />
-              <span class="absolute -top-1 -right-1 text-[8px] font-black bg-brand text-white rounded-full w-3 h-3 flex items-center justify-center border border-background scale-75">1</span>
+              <Repeat :size="15" />
+              <span class="absolute -top-1 -right-1 text-[7px] font-black bg-brand text-white rounded-full w-2.5 h-2.5 flex items-center justify-center border border-background scale-75">1</span>
             </div>
           </button>
           
@@ -149,10 +156,10 @@ const isPlayQueueOpen = ref(false)
           <Button
             size="icon"
             @click="playerStore.togglePlay"
-            class="w-11 h-11 rounded-full bg-brand hover:bg-brand/90 text-primary-foreground shadow-lg active:scale-90 transition-all shrink-0"
+            class="w-10 h-10 md:w-11 md:h-11 rounded-full bg-brand hover:bg-brand/90 text-primary-foreground shadow-lg active:scale-90 transition-all shrink-0"
           >
-            <Pause v-if="playerStore.isPlaying" fill="currentColor" :size="18" />
-            <Play v-else fill="currentColor" :size="18" class="ml-0.5" />
+            <Pause v-if="playerStore.isPlaying" fill="currentColor" :size="16" />
+            <Play v-else fill="currentColor" :size="16" class="ml-0.5" />
           </Button>
           
           <button @click="playerStore.nextTrack" class="text-foreground/50 hover:text-foreground transition-all active:scale-95">
@@ -177,7 +184,7 @@ const isPlayQueueOpen = ref(false)
       </div>
 
       <!-- Right: Volume & Extra -->
-      <div class="flex items-center justify-end gap-3 w-auto md:w-[28%] pr-2 md:pr-4">
+      <div class="flex items-center justify-end gap-2 sm:gap-3 w-auto md:w-[28%] pr-1 md:pr-4">
         <div class="hidden md:flex items-center gap-2 group/volume w-24">
           <button @click="playerStore.toggleMute" class="text-foreground/30 hover:text-foreground transition-colors">
             <VolumeX v-if="playerStore.isMuted || playerStore.volume === 0" :size="15" />
@@ -200,7 +207,7 @@ const isPlayQueueOpen = ref(false)
               class="transition-all active:scale-90 p-1 rounded-md"
               :class="isPlayQueueOpen ? 'text-brand' : 'text-foreground/30 hover:text-foreground'"
             >
-              <ListMusic :size="18" />
+              <ListMusic :size="17" />
             </button>
           </SheetTrigger>
           <PlayQueueSheet />

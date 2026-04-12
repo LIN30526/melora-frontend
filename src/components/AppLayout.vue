@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
 import { useRouter, useRoute } from 'vue-router'
 import {
   Home, Compass, Sparkles, Clock, Heart, Disc, Search, X, Bell, Activity, Zap, Coffee, CloudRain,
@@ -32,6 +33,9 @@ const userStore = useUserStore()
 const playerStore = usePlayerStore()
 usePlayer() // Initialize persistent global audio engine
 const { currentThemeColor, currentAccentColor } = useDynamicTheme()
+
+const breakpoints = useBreakpoints(breakpointsTailwind)
+const isMobile = breakpoints.smaller('md')
 
 // --- State ---
 const isSearchOpen = ref(false)
@@ -330,12 +334,12 @@ const getRadialPosition = (index: number, total: number) => {
       :class="$route.path.startsWith('/immersive') ? 'pl-0' : 'md:pl-[120px] pl-0'">
       <!-- 顶栏：隐藏在沉浸模式下 -->
       <header v-if="!$route.path.startsWith('/immersive')"
-        class="h-24 px-6 md:px-10 flex items-center justify-between sticky top-0 z-40 bg-gradient-to-b from-background via-background/90 to-background/0 transition-opacity duration-500">
+        class="h-24 px-4 md:px-10 flex items-center justify-between sticky top-0 z-40 bg-gradient-to-b from-background via-background/90 to-background/0 transition-opacity duration-500">
         <!-- Mobile Menu Toggle -->
         <button
-          class="md:hidden p-2.5 text-foreground/40 hover:text-foreground hover:bg-foreground/5 rounded-xl transition-all pointer-events-auto mr-4"
+          class="md:hidden p-2 text-foreground/40 hover:text-foreground hover:bg-foreground/5 rounded-xl transition-all pointer-events-auto mr-1"
           @click="isMobileMenuOpen = true">
-          <Menu :size="24" />
+          <Menu :size="20" />
         </button>
 
         <!-- 移除旧的 Header 内部品牌标识 -->
@@ -347,7 +351,8 @@ const getRadialPosition = (index: number, total: number) => {
             class="flex items-center gap-3 bg-card/80 backdrop-blur-md border border-foreground/5 hover:border-foreground/10 focus-within:border-brand/40 focus-within:bg-foreground/5 transition-all duration-300 rounded-full px-5 py-2.5 group relative shadow-lg">
             <Search class="text-foreground/30 group-focus-within:text-brand transition-colors w-4 h-4 shrink-0" />
             <input ref="headerSearchInputRef" v-model="headerSearchQuery" @focus="isHeaderDropdownOpen = true"
-              @blur="handleHeaderBlur" @keydown.enter.prevent="handleSearch(headerSearchQuery)" placeholder="搜索音频库..."
+              @blur="handleHeaderBlur" @keydown.enter.prevent="handleSearch(headerSearchQuery)" 
+              :placeholder="isMobile ? '搜索...' : '搜索音频库...'"
               class="bg-transparent border-none outline-none text-[13px] font-medium text-foreground/80 placeholder:text-foreground/30 flex-1 tracking-wide" />
 
             <!-- Clear Search Button (To the left of Activity/Vibe icon) -->
@@ -356,8 +361,8 @@ const getRadialPosition = (index: number, total: number) => {
               <X :size="14" />
             </button>
 
-            <!-- 氛围 Vibe 图标 -->
-            <button @click="openSearch" class="group/vibe-h p-1 shrink-0">
+            <!-- 氛围 Vibe 图标 (Mobile 隐藏以释放空间) -->
+            <button @click="openSearch" class="hidden sm:block group/vibe-h p-1 shrink-0">
               <Activity class="text-foreground/30 group-hover/vibe-h:text-brand transition-colors w-4 h-4" />
             </button>
 
@@ -430,8 +435,8 @@ const getRadialPosition = (index: number, total: number) => {
               class="relative bg-brand/10 hover:bg-brand text-brand hover:text-white border border-brand/30 hover:border-brand px-3 py-1.5 rounded-full flex items-center gap-1.5 transition-all shadow-brand group"
               title="会员中心与抢购"
             >
-              <Crown class="w-4 h-4 group-hover:scale-110 transition-transform" />
-              <span class="text-[11px] font-bold tracking-widest hidden sm:inline-block">VIP</span>
+              <Crown class="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:scale-110 transition-transform" />
+              <span class="text-[10px] sm:text-[11px] font-bold tracking-widest hidden sm:inline-block">VIP</span>
               <!-- Glowing Dot -->
               <span class="absolute -top-1 -right-1 flex h-2.5 w-2.5">
                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75"></span>
@@ -439,13 +444,13 @@ const getRadialPosition = (index: number, total: number) => {
               </span>
             </button>
 
-            <button class="p-2 text-foreground/40 hover:text-foreground transition-colors relative">
-              <Bell class="w-5 h-5" />
-              <span class="absolute top-2 right-2 w-2 h-2 bg-brand rounded-full border-2 border-background"></span>
+            <button class="p-1.5 sm:p-2 text-foreground/40 hover:text-foreground transition-colors relative">
+              <Bell class="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+              <span class="absolute top-1.5 sm:top-2 right-1.5 sm:right-2 w-1.5 h-1.5 sm:w-2 sm:h-2 bg-brand rounded-full border-2 border-background"></span>
             </button>
             <div class="relative" @mouseenter="isUserMenuOpen = true" @mouseleave="isUserMenuOpen = false">
               <button
-                class="w-12 h-12 rounded-full border-2 border-foreground/10 hover:border-brand/50 transition-all overflow-hidden bg-foreground/5 shadow-lg">
+                class="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-foreground/10 hover:border-brand/50 transition-all overflow-hidden bg-foreground/5 shadow-lg">
                 <img :src="userStore.userInfo?.avatarUrl || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Felix'" alt="Avatar"
                   class="w-full h-full object-cover" />
               </button>
@@ -495,7 +500,7 @@ const getRadialPosition = (index: number, total: number) => {
         :class="[
           $route.path.startsWith('/immersive')
             ? 'p-0 m-0'
-            : '-mt-24 pt-24 pb-48 px-6 md:pl-32 md:pr-16'
+            : '-mt-24 pt-24 pb-48 px-4 md:pl-32 md:pr-16'
         ]">
         <div class="w-full mx-auto" :class="$route.path.startsWith('/immersive') ? 'max-w-none' : 'max-w-[1700px]'">
           <slot></slot>
