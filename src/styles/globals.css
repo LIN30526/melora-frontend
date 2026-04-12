@@ -166,6 +166,13 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    overscroll-behavior-y: none;
+    height: 100%;
+    -webkit-overflow-scrolling: touch;
   }
 
   body {
@@ -267,5 +274,18 @@
   }
   .pt-safe {
     padding-top: env(safe-area-inset-top);
+  }
+
+  /* 移动端增强：点击反馈与禁用缩放产生的延迟 */
+  button, a, [role="button"] {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  /* 视口高度修正：解决移动端浏览器工具栏遮挡问题 */
+  .min-h-screen-safe {
+    min-height: 100vh;
+    min-height: 100dvh;
   }
 }
