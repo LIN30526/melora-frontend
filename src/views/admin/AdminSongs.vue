@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { getAdminSongList, createAdminSong, updateAdminSong, deleteAdminSong, uploadSongAudio, uploadSongCover, updateSongLyrics, bulkUpdateLyrics, generateEmbeddings, generateMoodTags, type AdminSongVO } from '@/api/admin'
+import { getMoodTypes } from '@/api/mood'
 import { Plus, Search, Edit2, Trash2, X, UploadCloud, Music, FileText, ImageIcon, Brain, Wand2, FileArchive, Crown } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 
@@ -86,8 +87,22 @@ const fetchSongs = async () => {
   }
 }
 
+const moodTypes = ref<{label: string, value: string}[]>([])
+
+const fetchMoodTypes = async () => {
+  try {
+    const res = await getMoodTypes()
+    if (res.code === 200 && res.data) {
+      moodTypes.value = res.data.filter(m => m.value !== 'all')
+    }
+  } catch (e) {
+    console.error('获取Mood列表失败:', e)
+  }
+}
+
 onMounted(() => {
   fetchSongs()
+  fetchMoodTypes()
 })
 
 const handleSearch = () => {
@@ -329,7 +344,7 @@ const formatDuration = (seconds?: number) => {
               </td>
               <td class="px-6 py-4 text-[12px]">
                 <div class="text-foreground/70">{{ song.genre || '-' }}</div>
-                <div class="text-foreground/40">{{ song.theme || '-' }}</div>
+                <div class="text-foreground/40">{{ song.mood || '-' }}</div>
               </td>
               <td class="px-6 py-4 text-right">
                 <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -407,8 +422,16 @@ const formatDuration = (seconds?: number) => {
                 <input v-model="formData.genre" placeholder="Pop, Rock..." class="w-full bg-background border border-border rounded-xl h-10 px-3 text-sm focus:border-brand/50 focus:outline-none transition-all" />
               </div>
               <div class="space-y-1.5">
-                <label class="text-sm font-medium text-foreground/70">主题 Theme</label>
-                <input v-model="formData.theme" placeholder="Sad, Happy..." class="w-full bg-background border border-border rounded-xl h-10 px-3 text-sm focus:border-brand/50 focus:outline-none transition-all" />
+                <label class="text-sm font-medium text-foreground/70">主题 Mood</label>
+                <div class="relative">
+                  <select v-model="formData.mood" class="w-full bg-background border border-border rounded-xl h-10 px-3 pr-8 text-sm focus:border-brand/50 focus:outline-none transition-all appearance-none cursor-pointer">
+                    <option value="" disabled selected>请选择主题...</option>
+                    <option v-for="mood in moodTypes" :key="mood.value" :value="mood.value">{{ mood.label }} ({{ mood.value }})</option>
+                  </select>
+                  <div class="absolute inset-y-0 right-3 flex items-center pointer-events-none text-foreground/40">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                  </div>
+                </div>
               </div>
               <div class="space-y-1.5">
                 <label class="text-sm font-medium text-foreground/70 text-brand flex items-center gap-1.5">
@@ -455,7 +478,7 @@ const formatDuration = (seconds?: number) => {
               <div>
                 <label class="text-sm font-medium text-foreground/70 block mb-2">音频文件 (Audio)</label>
                 <div class="flex items-center gap-4">
-                  <div v-if="formData.audioUrl && !audioFile" class="text-xs text-brand bg-brand/10 px-2 py-1 rounded-md shrink-0">
+                  <div v-if="formData.musicUrl && !audioFile" class="text-xs text-brand bg-brand/10 px-2 py-1 rounded-md shrink-0">
                     已有音频
                   </div>
                   <label class="flex-1 cursor-pointer border border-dashed border-border hover:border-brand/50 bg-foreground/[0.02] hover:bg-foreground/5 rounded-xl p-4 flex items-center gap-3 transition-colors">

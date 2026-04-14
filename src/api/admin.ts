@@ -6,10 +6,10 @@ export interface AdminSongVO {
   artist: string
   album?: string
   coverUrl?: string
-  audioUrl?: string
+  musicUrl?: string
   duration?: number
   genre?: string
-  theme?: string
+  mood?: string
   isVip?: boolean
   createdAt?: string
 }
