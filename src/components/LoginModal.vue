@@ -201,8 +201,9 @@ const handleOAuthLogin = (provider: string) => {
   const top = window.screenY + (window.outerHeight - height) / 2
   
   // 弹出子窗口，让用户授权，当前音乐播放等体验丝毫不受影响
+  const authUrl = `/api/v1/auth/oauth2/authorization/${provider}?t=${new Date().getTime()}`
   window.open(
-    `/api/v1/auth/oauth2/authorization/${provider}`,
+    authUrl,
     'oauthPopup',
     `width=${width},height=${height},left=${left},top=${top},status=yes,scrollbars=yes`
   )
