@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { getAdminSongList, createAdminSong, updateAdminSong, deleteAdminSong, uploadSongAudio, uploadSongCover, updateSongLyrics, bulkUpdateLyrics, generateEmbeddings, generateMoodTags, type AdminSongVO } from '@/api/admin'
 import { getMoodTypes } from '@/api/mood'
-import { Plus, Search, Edit2, Trash2, X, UploadCloud, Music, FileText, ImageIcon, Brain, Wand2, FileArchive, Crown } from 'lucide-vue-next'
+import { Plus, Search, Edit2, Trash2, X, UploadCloud, Music, FileText, ImageIcon, Brain, Wand2, FileArchive, Crown, ChevronDown, Check } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 
 const isLoading = ref(true)
@@ -116,6 +116,20 @@ const dialogType = ref<'create' | 'edit'>('create')
 const formData = ref<Partial<AdminSongVO>>({})
 const submitting = ref(false)
 const currentSongId = ref<number | null>(null)
+
+const isMoodDropdownOpen = ref(false)
+const toggleMoodDropdown = () => {
+  isMoodDropdownOpen.value = !isMoodDropdownOpen.value
+}
+const selectMood = (value: string) => {
+  formData.value.mood = value
+  isMoodDropdownOpen.value = false
+}
+
+const currentMoodLabel = computed(() => {
+  const mood = moodTypes.value.find(m => m.value === formData.value.mood)
+  return mood ? `${mood.label} (${mood.value})` : '请选择主题...'
+})
 
 // Extra uploads
 const audioFile = ref<File | null>(null)
@@ -424,13 +438,34 @@ const formatDuration = (seconds?: number) => {
               <div class="space-y-1.5">
                 <label class="text-sm font-medium text-foreground/70">主题 Mood</label>
                 <div class="relative">
-                  <select v-model="formData.mood" class="w-full bg-background border border-border rounded-xl h-10 px-3 pr-8 text-sm focus:border-brand/50 focus:outline-none transition-all appearance-none cursor-pointer">
-                    <option value="" disabled selected>请选择主题...</option>
-                    <option v-for="mood in moodTypes" :key="mood.value" :value="mood.value">{{ mood.label }} ({{ mood.value }})</option>
-                  </select>
-                  <div class="absolute inset-y-0 right-3 flex items-center pointer-events-none text-foreground/40">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                  </div>
+                  <button 
+                    type="button"
+                    @click="toggleMoodDropdown"
+                    class="w-full bg-background border rounded-xl h-10 px-3 text-sm flex items-center justify-between transition-all"
+                    :class="isMoodDropdownOpen ? 'border-brand ring-1 ring-brand/20' : 'border-border hover:border-brand/30'"
+                  >
+                    <span :class="formData.mood ? 'text-foreground' : 'text-foreground/40'">{{ currentMoodLabel }}</span>
+                    <ChevronDown :size="16" class="text-foreground/40 transition-transform duration-200" :class="{ 'rotate-180': isMoodDropdownOpen }" />
+                  </button>
+                  
+                  <transition name="dropdown">
+                    <div 
+                      v-if="isMoodDropdownOpen" 
+                      class="absolute top-full left-0 w-full mt-2 bg-card border border-border rounded-xl shadow-xl z-[70] overflow-hidden py-1"
+                    >
+                      <button
+                        v-for="mood in moodTypes"
+                        :key="mood.value"
+                        type="button"
+                        @click="selectMood(mood.value)"
+                        class="w-full px-4 py-2.5 text-left text-sm hover:bg-brand/5 flex items-center justify-between group transition-colors"
+                        :class="{ 'bg-brand/10 text-brand font-bold': formData.mood === mood.value }"
+                      >
+                        <span>{{ mood.label }} <span class="text-[10px] opacity-40 ml-1">({{ mood.value }})</span></span>
+                        <Check v-if="formData.mood === mood.value" :size="14" />
+                      </button>
+                    </div>
+                  </transition>
                 </div>
               </div>
               <div class="space-y-1.5">
@@ -544,5 +579,16 @@ const formatDuration = (seconds?: number) => {
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: var(--foreground-40);
+}
+
+/* 下拉菜单动画 */
+.dropdown-enter-active,
+.dropdown-leave-active {
+  transition: all 0.2s ease-out;
+}
+.dropdown-enter-from,
+.dropdown-leave-to {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
 }
 </style>
