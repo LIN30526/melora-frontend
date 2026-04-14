@@ -86,12 +86,12 @@ const isPlayQueueOpen = ref(false)
     @mouseenter="isHovered = true"
     @mouseleave="isHovered = false"
   >
-    <!-- 隐形触发区域：即使播放器缩下去也能感应鼠标 -->
-    <div class="absolute inset-0 pointer-events-auto h-full w-full"></div>
+    <!-- 隐形触发区域：只在最底部保留 20px 高度的触发带，避免播放器隐藏时遮挡背后页面（如新增歌曲保存按钮）的点击 -->
+    <div class="absolute bottom-0 left-0 w-full h-[20px] pointer-events-auto"></div>
 
     <div 
-      class="w-full bg-background/85 backdrop-blur-2xl border border-foreground/5 rounded-2xl p-3 md:p-4 flex items-center justify-between shadow-[0_20px_40px_-5px_rgba(0,0,0,0.6)] relative transition-all duration-500 pointer-events-auto"
-      :class="isHovered ? 'translate-y-0 opacity-100' : 'md:translate-y-24 md:opacity-0 translate-y-0 opacity-100'"
+      class="w-full bg-background/85 backdrop-blur-2xl border border-foreground/5 rounded-2xl p-3 md:p-4 flex items-center justify-between shadow-[0_20px_40px_-5px_rgba(0,0,0,0.6)] relative transition-all duration-500"
+      :class="isHovered ? 'translate-y-0 opacity-100 pointer-events-auto' : 'md:translate-y-24 md:opacity-0 md:pointer-events-none translate-y-0 opacity-100 pointer-events-auto'"
     >
       <!-- Mobile Minimalist Progress Bar (顶部单线条) -->
       <div class="absolute top-0 left-4 right-4 h-[2px] md:hidden overflow-hidden rounded-full bg-foreground/5">
