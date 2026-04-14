@@ -38,18 +38,33 @@
     const accessToken = params.get('accessToken');
     const expiresAt = params.get('expiresAt');
 
+    /**
+     * 核心逻辑：使用 LocalStorage + postMessage 双重保险
+     */
+    const oauthResult = {
+      type: 'OAUTH_SUCCESS',
+      accessToken: accessToken,
+      expiresAt: Number(expiresAt),
+      timestamp: Date.now() // 必须有时间戳，以确保 storage 事件在同值情况下也能触发
+    };
+
+    // 1. 写入本地存储 (解决 window.opener 丢失问题)
+    try {
+      localStorage.setItem('melora_oauth_result', JSON.stringify(oauthResult));
+    } catch (e) {
+      console.error("Failed to write to localStorage:", e);
+    }
+
+    // 2. 传统 postMessage 尝试
     if (window.opener) {
-      // 发送 Token 消息给主应用窗口
-      window.opener.postMessage({
-        type: 'OAUTH_SUCCESS',
-        accessToken: accessToken,
-        expiresAt: Number(expiresAt)
-      }, window.location.origin);
-      
-      // 关掉自己（弹窗）
-      window.close();
+      window.opener.postMessage(oauthResult, window.location.origin);
+      // 成功喊话后延迟自毁
+      setTimeout(() => window.close(), 200);
     } else {
-      document.body.innerHTML = "请手动关闭此窗口并刷新主页面。";
+      // 如果没有 opener (如在无痕模式重定向链中)，提示用户或尝试自动关闭
+      console.log("No window.opener found, relying on localStorage.");
+      document.body.innerHTML = "<div class='spinner'></div><p>验证完成，正在自动关闭...</p>";
+      setTimeout(() => window.close(), 1500);
     }
   </script>
 </body>

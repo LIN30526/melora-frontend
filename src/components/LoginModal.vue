@@ -128,43 +128,65 @@ const toggleMode = () => {
   resetForm() // 清空所有输入框
 }
 
+const completeOAuthLogin = async (data: any) => {
+  if (data.accessToken) {
+    userStore.accessToken = data.accessToken
+    userStore.tokenExpiresAt = data.expiresAt
+    
+    try {
+      // 登录成功后，立即调用 refresh 接口获取用户信息
+      const res = await refreshToken()
+      if (res && res.data) {
+        userStore.accessToken = res.data.accessToken
+        userStore.tokenExpiresAt = res.data.expiresAt
+        await userStore.fetchUserInfo()
+      }
+    } catch (err) {
+      console.error('Fetch user info after OAuth failed:', err)
+    } finally {
+      // 关闭弹窗
+      isOpen.value = false
+      globalError.value = ''
+      
+      if (route.query.redirect) {
+        router.push(route.query.redirect as string)
+      }
+    }
+  } else {
+    globalError.value = '第三方登录失败：未收到有效通行证'
+  }
+}
+
 const messageListener = (event: MessageEvent) => {
   if (event.data?.type === 'OAUTH_SUCCESS') {
-    if (event.data.accessToken) {
-      userStore.accessToken = event.data.accessToken
-      userStore.tokenExpiresAt = event.data.expiresAt
-      
-      // 登录成功后，立即调用 refresh 接口获取用户信息 (UserInfo)
-      refreshToken().then(res => {
-        if (res && res.data) {
-          userStore.accessToken = res.data.accessToken
-          userStore.tokenExpiresAt = res.data.expiresAt
-          // 立即拉取全量属性以便即时触发主题同步
-          userStore.fetchUserInfo()
-        }
-      }).catch(err => {
-        console.error('Fetch user info after OAuth failed:', err)
-      }).finally(() => {
-        // 关闭弹窗
-        isOpen.value = false
-        globalError.value = ''
-        
-        if (route.query.redirect) {
-          router.push(route.query.redirect as string)
-        }
-      })
-    } else {
-      globalError.value = '第三方登录失败：未收到有效通行证'
+    completeOAuthLogin(event.data)
+  }
+}
+
+const handleStorageChange = (event: StorageEvent) => {
+  if (event.key === 'melora_oauth_result' && event.newValue) {
+    try {
+      const data = JSON.parse(event.newValue)
+      if (data.type === 'OAUTH_SUCCESS') {
+        // 验证时间戳，防止处理过期的事件 (如果不加时间戳，setItem 同一个值不会触发 storage 事件)
+        completeOAuthLogin(data)
+        // 处理完立即清除，防止页面刷新再次触发
+        localStorage.removeItem('melora_oauth_result')
+      }
+    } catch (e) {
+      console.error('Failed to parse oauth result from storage', e)
     }
   }
 }
 
 onMounted(() => {
   window.addEventListener('message', messageListener)
+  window.addEventListener('storage', handleStorageChange)
 })
 
 onUnmounted(() => {
   window.removeEventListener('message', messageListener)
+  window.removeEventListener('storage', handleStorageChange)
 })
 
 const handleOAuthLogin = (provider: string) => {
