@@ -34,6 +34,12 @@ export default defineConfig({
             type: 'image/svg+xml'
           }
         ]
+      },
+      workbox: {
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/login\/oauth2\//
+        ]
       }
     })
   ],

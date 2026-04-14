@@ -202,6 +202,10 @@ const handleOAuthLogin = (provider: string) => {
   
   // 弹出子窗口，让用户授权，当前音乐播放等体验丝毫不受影响
   const authUrl = `/api/v1/auth/oauth2/authorization/${provider}?t=${new Date().getTime()}`
+  
+  // 注入来源 Cookie，让后端 OAuth2LoginSuccessHandler 知道重定向回哪里（解决本地和生产环境弹窗不同源导致的死锁问题）
+  document.cookie = `oauth2_init_origin=${encodeURIComponent(window.location.origin)}; path=/; max-age=300`;
+
   window.open(
     authUrl,
     'oauthPopup',
