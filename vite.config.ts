@@ -36,9 +36,11 @@ export default defineConfig({
         ]
       },
       workbox: {
+        globIgnores: ['**/oauth2-popup.html'],
         navigateFallbackDenylist: [
           /^\/api\//,
-          /^\/login\/oauth2\//
+          /^\/login\/oauth2\//,
+          /^\/oauth2-popup\.html/
         ]
       }
     })
