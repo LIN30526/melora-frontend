@@ -41,6 +41,19 @@ export default defineConfig({
           /^\/api\//,
           /^\/login\/oauth2\//,
           /^\/oauth2-popup\.html/
+        ],
+        runtimeCaching: [
+          {
+            // 对于 API 和 授权重定向，强制只走网络，不准经过 SW 缓存
+            urlPattern: ({ url }) => url.pathname.startsWith('/api/') || url.pathname.includes('oauth2'),
+            handler: 'NetworkOnly',
+            options: {
+              backgroundSync: {
+                name: 'oauth-sync',
+                options: { maxRetentionTime: 60 }
+              }
+            }
+          }
         ]
       }
     })
