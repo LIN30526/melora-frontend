@@ -38,18 +38,18 @@ export default defineConfig({
       workbox: {
         globIgnores: ['**/oauth2-popup.html'],
         navigateFallbackDenylist: [
-          /^\/api\//,
-          /^\/login\/oauth2\//,
-          /^\/oauth2-popup\.html/
+          /^\/api/,
+          /^\/login\/oauth2/,
+          /^\/oauth2-popup/
         ],
         runtimeCaching: [
           {
-            // 对于 API 和 授权重定向，强制只走网络，不准经过 SW 缓存
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/') || url.pathname.includes('oauth2'),
+            // 对于所有 API 和 授权重定向，强制走网络流量，完全跳过缓存逻辑
+            urlPattern: /.*(\/api\/|\/oauth2\/|oauth2-popup\.html).*/,
             handler: 'NetworkOnly',
             options: {
               backgroundSync: {
-                name: 'oauth-sync',
+                name: 'auth-sync-retry',
                 options: { maxRetentionTime: 60 }
               }
             }
