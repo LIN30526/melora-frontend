@@ -36,16 +36,16 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globIgnores: ['**/oauth2-popup.html'],
+        globIgnores: ['**/oauth2-success.html'],
         navigateFallbackDenylist: [
           /^\/api/,
           /^\/login\/oauth2/,
-          /^\/oauth2-popup/
+          /^\/oauth2-success/
         ],
         runtimeCaching: [
           {
             // 对于所有 API 和 授权重定向，强制走网络流量，完全跳过缓存逻辑
-            urlPattern: /.*(\/api\/|\/oauth2\/|oauth2-popup\.html).*/,
+            urlPattern: /.*(\/api\/|\/oauth2\/|oauth2-success\.html).*/,
             handler: 'NetworkOnly',
             options: {
               backgroundSync: {
